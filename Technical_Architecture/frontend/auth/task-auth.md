@@ -223,7 +223,7 @@ Expected backend operations include:
 - Do not invent or assume API URLs or response formats.
 - Handle loading, success, validation, and server-error states.
 - Do not store passwords, OTPs, or reset tokens in application logs.
-- Follow the approved session and token strategy.
+- Follow the approved session and token strategy: keep the access token in memory only (never localStorage) and let the browser send the httpOnly refresh cookie to the refresh endpoint.
 - If HTTP-only cookies are used, do not attempt to read them through JavaScript.
 - Never place secret keys or privileged credentials in frontend environment variables.
 

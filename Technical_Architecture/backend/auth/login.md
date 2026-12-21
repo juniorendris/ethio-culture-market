@@ -23,7 +23,7 @@ The system must allow the following users to log in:
 
 Users must log in using their registered email address or phone number and password.
 
-After successful authentication, the backend must generate a JWT access token.
+After successful authentication, the backend must generate a short-lived (15 minutes) JWT access token and an opaque, rotating refresh token delivered in an httpOnly, Secure, SameSite cookie. Only the SHA-256 hash of the refresh token is stored (`sessions` table). Reuse of an already-rotated refresh token revokes the whole session family.
 
 The user's role must always come from the database, never from the login request.
 
@@ -192,7 +192,7 @@ The service must:
 7. Check the required contact verification status.
 8. Check that `account_status` is `active`.
 9. Retrieve the user's role from the database.
-10. Generate a JWT access token.
+10. Generate a short-lived JWT access token (containing `sub`, `role` and `token_version`) and create the `sessions` row with the hashed refresh token.
 11. Return the token and safe user information.
 
 ### Step 5: JWT Generation
@@ -206,7 +206,7 @@ Required environment variables:
 | Variable | Purpose |
 |---|---|
 | `JWT_SECRET` | JWT signing secret |
-| `JWT_EXPIRES_IN` | Token expiration time |
+| `JWT_EXPIRES_IN` | Access token expiration time (15 minutes recommended) |
 
 Security requirements:
 
@@ -345,7 +345,7 @@ Test using Postman:
 - Password recovery and reset.
 - Role-based authorization.
 - Frontend login interface.
-- Full token revocation and logout management.
+- Session-management screens. (Revocation itself, via the `sessions` table and `users.token_version`, belongs to the authentication and role-permission tasks so that suspension takes effect immediately.)
 
 These features belong to their respective tasks.
 

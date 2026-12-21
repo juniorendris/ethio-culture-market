@@ -78,6 +78,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 ### 4.1 Authentication, Security & RBAC
 - Registration, login, logout, password recovery, account verification, and privileged recovery workflows.
 - Backend-enforced RBAC and permission checks on every protected route.
+- Revocable sessions: short-lived access tokens with rotating refresh tokens, so suspension or role changes take effect immediately.
 - Append-only audit logging for privileged actions (role changes, permission updates, approvals, overrides, appeal rulings, payout releases, succession).
 
 ### 4.2 Seller Onboarding & Shop Management
@@ -92,7 +93,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
   - Cultural accessories
   - Traditional gifts
 - Search, category filtering, price range filtering, stock availability, moderation status, and seller attribution.
-- **Short-Form Product Video Feed:** Vertical, swipeable short-video feed (TikTok-style) where approved sellers post concise showcase videos linked directly to their product listings, subject to moderation rules.
+- **Short-Form Product Video Feed:** Vertical, swipeable short-video feed (TikTok-style) where approved sellers post concise showcase videos linked directly to their product listings, subject to moderation rules. Uploads are size/length limited (default 60 seconds, 100 MB) and processed by a managed video service with adaptive streaming for mobile networks.
 
 ### 4.4 In-Platform Moderated Chat (Customer ↔ Seller)
 - Real-time or persistent in-platform messaging thread between a customer and seller tied to a product or order context.
@@ -100,6 +101,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
   - Automatically detects and **blocks** phone numbers, email addresses, external messaging links/handles, and disallowed media/image attachments intended to move transactions off-platform.
   - Sends an **immediate warning** to the offending user explaining the policy violation.
   - Records the violation event and **automatically notifies** responsible **Admins / Super Admins** for review and potential account action.
+  - Message text is normalised before matching (Ethiopic numerals, spaced or spelled-out digits, zero-width characters) and users can report contact-sharing attempts, because pattern matching alone is easy to bypass.
 
 ### 4.5 Shopping Cart, Multi-Seller Checkout & Order Lifecycle
 - Cart management with stock validation and immutable price/currency snapshots at purchase.
@@ -107,10 +109,11 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
   - Requires customer authentication, delivery address selection or creation, and atomic stock re-validation.
   - Supports checking out **multiple products from different sellers in one transaction**, creating **seller-specific child orders grouped under a single customer checkout record**.
   - **All-or-nothing validation:** Halts checkout and prompts cart adjustment if any item in the cart has insufficient stock.
+  - **Stock reservation:** Stock is reserved atomically for a limited time (default 15 minutes); a customer may hold at most 3 unpaid checkouts.
 - Order history and controlled status transitions for customers, sellers, and authorized staff.
 
 ### 4.6 Post-Delivery 24-Hour Appeal Window & Escrow Payout Release
-- **Delivery Confirmation:** Records when an order is delivered (e.g., via delivery OTP/confirmation timestamp).
+- **Delivery Confirmation:** Records when an order is delivered (e.g., via delivery OTP/confirmation timestamp). The OTP is issued to the customer; the seller cannot confirm delivery alone.
 - **24-Hour Appeal Window:** Immediately after confirmed delivery, the order enters a **24-hour buyer inspection and appeal window** (`appeal_window_expires_at = delivered_at + 24 hours`).
 - **Customer Appeals / Disputes:**
   - Within those 24 hours, the customer may submit an **appeal** (e.g., wrong item, damaged item, missing item, counterfeit/quality mismatch) with description and supporting evidence.
@@ -133,6 +136,8 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 - Telebirr integration with server-side payment verification, idempotency protection, and explicit payment states (`PENDING`, `PAID`, `FAILED`, `REFUNDED`).
 - Prevention of client-side or spoofed payment confirmations.
 - Separation of **customer payment receipt** from **seller payout eligibility/disbursement**.
+- Raw callback storage, scheduled reconciliation of unsettled payments, and a defined rule for payments that arrive after the stock reservation expired.
+- All money movements are recorded in a balanced, immutable double-entry ledger; seller payouts are linked to the orders they pay.
 
 ### 4.10 Delivery & Fulfillment Management
 - Delivery address selection/creation at checkout, fulfillment mode assignment (seller-managed, platform-coordinated, or partner courier), delivery confirmation OTP/proof, and shipment status tracking.
@@ -181,8 +186,11 @@ These items are intentionally **deferred** beyond v1.0 so the final project rema
 ## 8. External Dependencies & Configuration
 
 - Telebirr merchant credentials and gateway endpoint.
+- Written confirmation from Telebirr that payment verification, refunds and seller disbursement (payout) APIs are available, and confirmation that holding customer funds until the appeal window ends is permitted by applicable regulation. Until confirmed, seller payouts are performed manually by an Admin and recorded (system setting `payout_mode`).
 - Object/media storage and video streaming/transcoding provider (for product images and short-form videos).
 - Transactional email/notification delivery service.
+- SMS delivery provider for OTP verification.
+- Background job processing (worker) for reservation expiry, payment reconciliation, payout eligibility, notifications and media processing.
 - Hosting, deployment, and domain/DNS infrastructure.
 - Agreed delivery and logistics partners.
 

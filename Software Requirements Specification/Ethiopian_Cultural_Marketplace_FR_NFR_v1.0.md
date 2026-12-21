@@ -112,7 +112,7 @@ The system shall support five roles: **Customer**, **Seller**, **Admin**, **Supe
 - Support add, update quantity, remove, subtotal calculation, and live stock checks across multiple products from one or more sellers.
 
 ### FR-10: Checkout
-- Require customer authentication, delivery address selection or creation, and atomic stock re-validation; support checkout of multiple products from different sellers in one transaction, creating the appropriate seller-specific orders under a single customer checkout; halt checkout and prompt cart adjustment if any product has insufficient stock.
+- Require customer authentication, delivery address selection or creation, and atomic stock re-validation; support checkout of multiple products from different sellers in one transaction, creating the appropriate seller-specific orders under a single customer checkout; halt checkout and prompt cart adjustment if any product has insufficient stock. Stock is reserved atomically at checkout creation for a limited time (default 15 minutes) and a customer may hold at most 3 unpaid checkouts.
 
 ### FR-11: Order Management
 - Share a single order record across customer and seller views with immutable purchase-time price/currency snapshots; link seller-specific orders back to their parent customer checkout; enforce valid status transitions and role access.
@@ -121,7 +121,7 @@ The system shall support five roles: **Customer**, **Seller**, **Admin**, **Supe
 - Support unified `SELLER` registration with `INDIVIDUAL` or `BUSINESS` metadata, verification status, approval/rejection workflows, and owner-scoped profile edits.
 
 ### FR-13: Product Management by Sellers
-- Support create, edit, deactivate, image upload, pricing (`> 0`), and non-negative inventory for own products; enforce owner isolation and staff moderation rules.
+- Support create, edit, deactivate, image upload, pricing (`> 0`), and non-negative inventory for own products; let the seller choose free delivery or fixed delivery with an entered fee; enforce owner isolation and staff moderation rules.
 
 ### FR-14: Seller Order Management
 - Restrict order access and fulfillment updates to the owning seller, permitted Admins, Super Admins, and read-only Owner.
@@ -138,9 +138,10 @@ The system shall support five roles: **Customer**, **Seller**, **Admin**, **Supe
 ### FR-18: Payment Processing
 - Integrate Telebirr with server-side verification, idempotency keys, and states (`PENDING`, `PAID`, `FAILED`, `REFUNDED`); reject unverified client confirmations.
 - Separate customer checkout payment collection from seller payout release (see FR-27).
+- Store every provider callback before processing, confirm payment only through server-side provider verification, reconcile unsettled payments on a schedule, and handle a payment that arrives after the reservation expired (re-reserve and confirm, otherwise refund in full).
 
 ### FR-19: Delivery Management
-- Capture delivery address and fulfillment mode (seller-managed, platform-coordinated, or partner courier), persist shipment details, record delivery confirmation (`delivered_at` / OTP), and trigger the 24-hour customer appeal window.
+- Capture delivery address and fulfillment mode (seller-managed, platform-coordinated, or partner courier), persist shipment details, record delivery confirmation (`delivered_at`) that is established only by the customer's OTP or in-app confirmation and never by the seller alone, and trigger the 24-hour customer appeal window.
 
 ### FR-20: Super Administrator Management
 - Enable Owner appointment, suspension, restriction, restoration, and removal of Super Admins; enable Super Admin management of Admins and delegated settings.
@@ -166,7 +167,7 @@ The system shall support five roles: **Customer**, **Seller**, **Admin**, **Supe
 - Log every violation event and automatically notify responsible Admins/Super Admins for review and potential account action.
 
 ### FR-26: Post-Delivery 24-Hour Customer Appeal / Dispute Window
-- Start a 24-hour inspection and appeal window immediately upon confirmed order delivery (`appeal_window_expires_at = delivered_at + 24 hours`).
+- Start an inspection and appeal window immediately upon confirmed order delivery (`appeal_window_expires_at = delivered_at + appeal_window_hours`); the window length is a configurable system setting, default 24 hours.
 - Allow the owning customer to submit an appeal within that window (reason, description, optional supporting evidence) if an order item is missing, damaged, wrong, or misrepresented.
 - Immediately freeze seller payout eligibility for the affected order when an appeal is opened.
 - Allow authorized Admins/Super Admins to review evidence and resolve the appeal (`resolved_refund`, `resolved_partial_refund`, `resolved_release_to_seller`) with full audit logging.
@@ -176,20 +177,21 @@ The system shall support five roles: **Customer**, **Seller**, **Admin**, **Supe
 - Prevent seller payout release while an order is undelivered, within its 24-hour appeal window, or subject to an open appeal.
 - Mark seller payout as `eligible` automatically only when `NOW() >= delivered_at + 24 hours` AND no open appeal exists (or when an appeal is resolved in the seller's favor).
 - Record payout eligibility, holds, releases, and refund adjustments with immutable timestamps and actor references.
+- Record every money movement as a balanced double-entry ledger journal, and allow an order to be paid out to the seller only once.
 
 ---
 
 # Part 2: Non-Functional Requirements (NFR)
 
-- **NFR-01 Security:** Strong password hashing, parameterized queries, input validation, secret management outside VCS, `403` RBAC enforcement, rate limiting, and protected privileged flows.
+- **NFR-01 Security:** Strong password hashing, parameterized queries, input validation, secret management outside VCS, `403` RBAC enforcement, rate limiting keyed by account and IP, revocable sessions (short-lived access tokens with rotating refresh tokens), and protected privileged flows.
 - **NFR-02 Performance:** Target `< 3s` p95 response for standard catalog/API reads under expected load with indexed queries and optimized image/video delivery.
 - **NFR-03 Usability:** Clear role dashboards, intuitive swipeable short-video discovery, clear chat policy warnings, and explicit visual distinction between Owner governance and read-only operational views.
 - **NFR-04 Responsiveness:** Adaptive layouts across desktop, tablet, and mobile viewports.
 - **NFR-05 Browser Compatibility:** Verified against agreed modern desktop and mobile browser versions before release.
 - **NFR-06 Reliability & Data Integrity:** Transactional multi-seller stock reservation, immutable order price snapshots, valid state transitions across orders/payments/appeals/payouts, and DB constraints.
 - **NFR-07 Maintainability:** Modular backend architecture, shared role/permission constants, and documented configuration.
-- **NFR-08 Scalability:** Index-backed schema, stateless API design, and decoupled media/video/payment/courier adapters.
-- **NFR-09 Availability & Backup:** `99.5%` monthly uptime target, daily backups, `30`-day retention, RPO `<= 24h`, RTO `<= 4h`, and periodic restore drills.
+- **NFR-08 Scalability:** Index-backed schema, stateless API design, and decoupled media/video/payment/courier adapters, and a separate background worker for scheduled and queued jobs.
+- **NFR-09 Availability & Backup:** `99.5%` monthly uptime target, continuous WAL archiving with daily base backups, `30`-day retention, RPO `<= 5 min`, RTO `<= 4h`, and periodic restore drills.
 - **NFR-10 Privacy:** Least-privilege API projections, PII protection, masked/filtered chat contact info, and audit-log access control.
 - **NFR-11 Localization & Currency:** `ETB` default display currency; English UI with i18n/schema hooks for future Amharic support.
 - **NFR-12 Deployment & Config:** Isolated dev, staging, and production environments with secret-manager/env injection.

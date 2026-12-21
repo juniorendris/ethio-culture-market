@@ -1,10 +1,10 @@
 # ETHIOPIAN CULTURAL MARKETPLACE
 # DATABASE DESIGN DOCUMENT
 
-**Document Version:** 1.2 – Updated Design Draft  
+**Document Version:** 1.4 – Review-Ready Database Design Draft  
 **Project:** Ethiopian Cultural Marketplace  
 **Database Management System:** PostgreSQL  
-**Status:** Updated Draft – Pending Review and Approval  
+**Status:** Review Draft – Pending Approval of Listed Assumptions  
 **Based On:** Project Scope Version 1.0 and Marketplace FR/NFR Version 1.4
 
 ---
@@ -28,7 +28,7 @@ The database will store and manage:
 - Inventory, stock reservations, and stock movements.
 - Telebirr payments and payment verification.
 - Escrow transactions and seller payouts.
-- Seller-managed, platform-coordinated, and partner-courier delivery.
+- Seller-managed, platform-coordinated, and partner-courier shipments with shipment-level delivery fees.
 - Delivery confirmation and customer appeals.
 - Customer-seller communication and chat moderation.
 - Product reviews and ratings.
@@ -77,8 +77,45 @@ PostgreSQL will support:
 18. Open customer appeals must prevent release of the disputed funds.
 19. Financial transactions must preserve an immutable history.
 20. Product videos and chat content must support moderation.
-21. Delivery records must support the approved delivery models.
+21. Delivery records must represent shipments and support the approved delivery models.
 22. Database constraints and backend validation must work together to maintain data integrity.
+23. Delivery fees must be recorded and totaled at shipment level.
+24. Commission rates and amounts must be snapshotted at order-item level.
+25. Stock must be reserved when checkout is created.
+26. Refund amounts must be allocated to order items.
+
+## 1.4 Proposed Business Rules and Unresolved Assumptions
+
+### Proposed rules used in this draft
+
+- Delivery fees are charged per shipment. A seller may select free or fixed delivery for a product listing; the actual fee charged is recorded on the shipment.
+- The proposed platform commission rate is 5%. The draft stores the applied rate and amount with each order item so historical orders retain the rate used.
+- Stock is reserved transactionally when checkout is created and held until the checkout is paid, cancelled, or expires.
+- Refund records identify the order item(s) being refunded; a partial refund is not recorded only as an unallocated order-level amount.
+
+### Assumptions requiring approval (a default decision is applied below so implementation is not blocked)
+
+1. **Shipment fee calculation:** The SRS captures a free/fixed delivery choice and fee on each product listing, while the proposed charging unit is a shipment. The fee-selection/aggregation rule when a shipment contains multiple products with different delivery settings is not yet defined. This draft stores the listing settings separately from the actual shipment fee.
+2. **Commission base and refunds:** This draft assumes the 5% commission is calculated from each order item's merchandise subtotal, excluding delivery fees. Whether discounts, taxes, and refunds change the commission base, the rounding method, how commission is deducted from seller payouts, and whether refunds reverse commission are unconfirmed.
+3. **Reservation expiry:** Reservations expire with their checkout's payment deadline. The payment deadline duration, retry behavior, and whether failed payments release stock immediately or at expiry need approval.
+4. **Refund scope:** Refunds are allocated to item quantities and amounts. Whether shipment fees are refundable, and how refund amounts affect commission and seller payout, needs approval.
+5. **Shipment splitting:** The schema allows one seller order to contain multiple shipments and an order item quantity to be split across them. This draft assumes shipment composition and its fee are fixed before payment; post-payment splits require an approved fee-adjustment/refund process. Confirm whether shipment splitting is needed in the initial release.
+6. **Delivery confirmation:** For split shipments, this draft assumes the seller order is considered delivered and its 24-hour appeal window starts only after all of its shipments are confirmed delivered. Confirm whether appeals should instead be tracked per shipment or item.
+7. **Commission configuration:** The applied 5% rate is snapshotted per order item. Confirm who may change the rate, when a changed rate takes effect, and whether an effective-dated commission-rule table is needed.
+8. **Requirements baseline:** The requirements filename says `v1.0`, while its header identifies Version 1.4. Confirm the approved version before generating implementation migrations.
+
+### Default decisions applied to the assumptions above (change only through a change request)
+
+1. **Shipment fee:** the fee of a shipment is `0` when every item in it has free delivery; otherwise it is the highest fixed fee among its items. It is fixed and shown to the customer before payment.
+2. **Commission:** 5% of the merchandise subtotal only (delivery fees excluded), rounded per order line to 2 decimals (half away from zero), deducted from the seller's amount when the payment is received. A refunded item reverses its commission proportionally.
+3. **Reservation expiry:** 15 minutes (`reservation_ttl_minutes` system setting). A failed payment releases the stock immediately; an abandoned checkout releases it at expiry. A customer may hold at most 3 unpaid checkouts (`max_open_checkouts`).
+4. **Refund scope:** item amounts are refundable; the delivery fee is refundable only when nothing was delivered.
+5. **Shipment splitting:** supported by the schema, but shipment composition and fee are fixed before payment; post-payment splits require a documented fee-adjustment process.
+6. **Appeal level:** appeals are per order; for split shipments the appeal window starts when all shipments are confirmed delivered.
+7. **Commission configuration:** the rate is changed only by the Owner, is effective-dated, and applies to new checkouts only. It is stored as a system setting with history (applied rate stays snapshotted on each order item).
+8. **Requirements baseline:** FR/NFR Version 1.4 is the baseline used.
+
+Business rule values (appeal window hours, reservation TTL, open-checkout limit, auto-confirm days, payout mode manual/automatic) are held as **system settings** (seeded in T-03), not hard-coded constants.
 
 ---
 
@@ -100,10 +137,11 @@ The database supports the following marketplace modules.
 | Multi-seller checkout | Checkout sessions and checkout items |
 | Order management | Seller-specific orders and order items |
 | Inventory | Stock, reservations, and movements |
-| Payments | Telebirr payment records |
+| Payments and refunds | Telebirr payment records and item-allocated refunds |
+| Marketplace commission | Proposed percentage rate and item-level commission snapshots |
 | Escrow | Escrow accounts and transactions |
 | Seller payouts | Payout requests and adjustments |
-| Delivery | Three delivery models |
+| Delivery | Shipments, shipment-level fees, and three delivery models |
 | Delivery confirmation | OTP verification |
 | Customer appeals | Appeals, evidence, and status history |
 | Customer-seller chat | Conversations, participants, messages |
@@ -232,35 +270,38 @@ The database contains the following main entity groups.
 ### Payment and Financial Management
 
 33. `payments`
-34. `escrow_accounts`
-35. `escrow_transactions`
-36. `seller_payouts`
-37. `payout_adjustments`
+34. `refunds`
+35. `refund_items`
+36. `escrow_accounts`
+37. `escrow_transactions`
+38. `seller_payouts`
+39. `payout_adjustments`
 
 ### Delivery and Appeals
 
-38. `deliveries`
-39. `delivery_status_history`
-40. `delivery_confirmation_otps`
-41. `order_appeals`
-42. `appeal_evidence`
-43. `appeal_status_history`
+40. `deliveries`
+41. `delivery_items`
+42. `delivery_status_history`
+43. `delivery_confirmation_otps`
+44. `order_appeals`
+45. `appeal_evidence`
+46. `appeal_status_history`
 
 ### Customer-Seller Communication
 
-44. `chat_conversations`
-45. `chat_participants`
-46. `chat_messages`
-47. `chat_violation_events`
-48. `chat_policy_warnings`
+47. `chat_conversations`
+48. `chat_participants`
+49. `chat_messages`
+50. `chat_violation_events`
+51. `chat_policy_warnings`
 
 ### Other Marketplace Modules
 
-49. `product_reviews`
-50. `seller_verification_records`
-51. `audit_logs`
-52. `notifications`
-53. `verification_codes`
+52. `product_reviews`
+53. `seller_verification_records`
+54. `audit_logs`
+55. `notifications`
+56. `verification_codes`
 
 ## 3.2 Main Database Relationship Diagram
 
@@ -300,24 +341,34 @@ erDiagram
     CUSTOMER_PROFILES ||--o{ CHECKOUTS : creates
     CHECKOUTS ||--|{ CHECKOUT_ITEMS : contains
     PRODUCT_VARIANTS ||--o{ CHECKOUT_ITEMS : selected
+    CHECKOUT_ITEMS ||--o| STOCK_RESERVATIONS : reserved
 
     CHECKOUTS ||--o{ ORDERS : generates
     CUSTOMER_PROFILES ||--o{ ORDERS : places
     SELLER_PROFILES ||--o{ ORDERS : receives
     ORDERS ||--|{ ORDER_ITEMS : contains
+    CHECKOUT_ITEMS ||--o| ORDER_ITEMS : converted_to
     ORDERS ||--o| ORDER_DELIVERY_ADDRESSES : snapshots
     ORDERS ||--o{ ORDER_STATUS_HISTORY : records
 
     PRODUCT_VARIANTS ||--o{ STOCK_MOVEMENTS : tracks
     PRODUCT_VARIANTS ||--o{ STOCK_RESERVATIONS : reserved
+    STOCK_RESERVATIONS ||--o{ STOCK_MOVEMENTS : logs
 
     CHECKOUTS ||--o{ PAYMENTS : paid_by
+    PAYMENTS ||--o{ REFUNDS : refunded_by
+    ORDERS ||--o{ REFUNDS : refunded
+    REFUNDS ||--|{ REFUND_ITEMS : allocates
+    ORDER_ITEMS ||--o{ REFUND_ITEMS : refunded
     PAYMENTS ||--o{ ESCROW_TRANSACTIONS : funds
+    REFUNDS ||--o{ ESCROW_TRANSACTIONS : reverses
     SELLER_PROFILES ||--o{ ESCROW_ACCOUNTS : owns
     SELLER_PROFILES ||--o{ SELLER_PAYOUTS : receives
     SELLER_PAYOUTS ||--o{ PAYOUT_ADJUSTMENTS : adjusted_by
 
-    ORDERS ||--o| DELIVERIES : has
+    ORDERS ||--o{ DELIVERIES : ships_as
+    DELIVERIES ||--|{ DELIVERY_ITEMS : contains
+    ORDER_ITEMS ||--o{ DELIVERY_ITEMS : shipped_in
     DELIVERIES ||--o{ DELIVERY_STATUS_HISTORY : records
     DELIVERIES ||--o{ DELIVERY_CONFIRMATION_OTPS : verifies
 
@@ -342,6 +393,14 @@ erDiagram
 
 The diagram is a high-level representation. Some rules require additional backend validation, database constraints, and transactional workflows.
 
+## 3.3 Core Transactional ERD
+
+The following focused ERD visualizes the product, checkout, stock reservation, shipment, commission, refund, and escrow flows. The detailed table specifications in this document remain authoritative.
+
+![Core transactional ERD](./mermaid-diagram-2026-12-20-171344.png)
+
+Mermaid source: [marketplace-core-erd.mmd](./marketplace-core-erd.mmd).
+
 ---
 
 # PART 4: USER ACCOUNTS AND ROLE MANAGEMENT
@@ -361,6 +420,7 @@ Stores common account information for all marketplace roles.
 | account_status | VARCHAR(30) | NOT NULL | Account status |
 | email_verified | BOOLEAN | DEFAULT FALSE | Email verification |
 | phone_verified | BOOLEAN | DEFAULT FALSE | Phone verification |
+| token_version | INTEGER | NOT NULL, DEFAULT 0 | Incremented to revoke every issued access token immediately (suspension, role change, emergency override) |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
 
@@ -621,8 +681,8 @@ Each product belongs to exactly one seller.
 | product_name | VARCHAR(200) | NOT NULL | Product name |
 | description | TEXT | NULL | Product description |
 | product_status | VARCHAR(30) | NOT NULL | Product status |
-| delivery_fee_type | VARCHAR(20) | NOT NULL | free or fixed |
-| delivery_fee | NUMERIC(12,2) | NOT NULL | Shipping fee |
+| delivery_fee_type | VARCHAR(20) | NOT NULL, CHECK (delivery_fee_type IN ('free', 'fixed')) | Listing setting |
+| delivery_fee | NUMERIC(12,2) | NOT NULL, CHECK (delivery_fee >= 0) | Configured fixed-fee value; actual charge is stored per shipment |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
 
@@ -638,8 +698,11 @@ Shipping rules:
 
 - Free delivery requires `delivery_fee_type = 'free'` and `delivery_fee = 0`.
 - Fixed shipping requires `delivery_fee_type = 'fixed'` and `delivery_fee > 0`.
+- Combined field check: `CHECK ((delivery_fee_type = 'free' AND delivery_fee = 0) OR (delivery_fee_type = 'fixed' AND delivery_fee > 0))`.
 - The selected shipping fee must be displayed before payment.
-- The applicable delivery fee must be preserved at checkout.
+- The listing delivery setting must be snapshotted at checkout.
+- The actual delivery charge is recorded once per shipment, not once per product line.
+- Delivery fee is separate from product variant price.
 
 ## 6.2 `product_variants`
 
@@ -655,6 +718,7 @@ Stores product variations.
 | color | VARCHAR(50) | NULL | Color |
 | price | NUMERIC(12,2) | NOT NULL | Selling price |
 | stock_quantity | INTEGER | NOT NULL | Physical stock |
+| reserved_quantity | INTEGER | NOT NULL, DEFAULT 0, CHECK (reserved_quantity >= 0 AND reserved_quantity <= stock_quantity) | Units currently reserved by active checkouts |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
 
@@ -666,7 +730,7 @@ Rules:
 - Every submitted product must have at least one variant.
 - A product without selectable variations must have a default variant.
 - `stock_quantity` represents physical on-hand stock.
-- Reserved quantities must be tracked separately.
+- Reserved quantities are tracked separately in `reserved_quantity`; available stock = `stock_quantity - reserved_quantity`.
 
 ## 6.3 `product_images`
 
@@ -846,7 +910,8 @@ One checkout can generate multiple seller-specific orders.
 | cart_id | BIGINT | FK, NULL | Source cart |
 | checkout_status | VARCHAR(30) | NOT NULL | Checkout status |
 | subtotal | NUMERIC(12,2) | NOT NULL | Total product amount |
-| delivery_total | NUMERIC(12,2) | NOT NULL | Total delivery fees |
+| delivery_total | NUMERIC(12,2) | NOT NULL | Sum of shipment delivery fees |
+| commission_total | NUMERIC(12,2) | NOT NULL | Sum of item-level commission snapshots |
 | total_amount | NUMERIC(12,2) | NOT NULL | Total payable amount |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
 | payment_deadline | TIMESTAMPTZ | NOT NULL | Payment deadline |
@@ -869,6 +934,8 @@ Rules:
 - A checkout may generate multiple orders.
 - Each order belongs to one seller.
 - Checkout totals must equal the sum of seller orders.
+- `checkout.total_amount = checkout.subtotal + checkout.delivery_total`; commission is not an additional customer charge.
+- `checkout.commission_total` equals the sum of seller-order commission totals.
 - Payment collection must be associated with the checkout.
 - Checkout creation and stock reservation must be transactional.
 - Payment deadlines must follow the approved payment policy.
@@ -888,17 +955,18 @@ Stores the individual products selected during checkout.
 | sku | VARCHAR(80) | NOT NULL | SKU snapshot |
 | quantity | INTEGER | NOT NULL | Quantity |
 | unit_price | NUMERIC(12,2) | NOT NULL | Price snapshot |
-| delivery_fee_type | VARCHAR(20) | NOT NULL | Delivery fee type |
-| delivery_fee | NUMERIC(12,2) | NOT NULL | Shipping snapshot |
+| product_delivery_fee_type | VARCHAR(20) | NOT NULL | Product's free/fixed delivery setting snapshot |
+| product_delivery_fee | NUMERIC(12,2) | NOT NULL | Product's configured fee snapshot, not the charged shipment total |
 | line_subtotal | NUMERIC(12,2) | NOT NULL | Product amount |
-| line_total | NUMERIC(12,2) | NOT NULL | Line amount including shipping |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 
 Rules:
 
 - Quantity must be positive.
 - Unit price must be positive.
-- Delivery fee must be non-negative.
+- `line_subtotal` must equal `quantity * unit_price`.
+- Configured delivery fee must be non-negative and must match the product's listing setting.
+- Shipment fees are totaled separately from product line subtotals.
 - Seller ownership must match the selected variant's product.
 - Purchase-time values must be preserved.
 - Checkout items must be assigned to the correct seller order.
@@ -922,6 +990,7 @@ Stores seller-specific orders created from customer checkouts.
 | payment_status | VARCHAR(30) | NOT NULL | Payment status |
 | subtotal | NUMERIC(12,2) | NOT NULL | Product subtotal |
 | delivery_total | NUMERIC(12,2) | NOT NULL | Delivery total |
+| commission_total | NUMERIC(12,2) | NOT NULL | Commission calculated from item snapshots |
 | total_amount | NUMERIC(12,2) | NOT NULL | Final amount |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
 | placed_at | TIMESTAMPTZ | DEFAULT NOW() | Order time |
@@ -980,14 +1049,17 @@ Rules:
 2. Every order belongs to one checkout.
 3. Each order contains at least one order item.
 4. Orders from one checkout may belong to different sellers.
-5. Product prices and delivery fees must be preserved.
-6. Payment must be verified before the order is confirmed.
-7. Delivery confirmation must be recorded.
-8. The appeal window must follow the approved business policy.
-9. Seller payout must not be released while an applicable appeal is open.
-10. Payout eligibility must be separate from payment status.
-11. Order status changes must be recorded.
-12. Financial and order history must not be silently overwritten.
+5. `order.total_amount = order.subtotal + order.delivery_total`; commission is accounted for separately and is not added to the customer's amount due.
+6. `order.delivery_total` equals the total actual fees on its shipments.
+7. `order.commission_total` equals the sum of its order-item commission amounts.
+8. Product prices, product delivery settings, shipment charges, and commission values must be preserved as purchase-time snapshots.
+9. Payment must be verified before the order is confirmed; all seller orders of a checkout are confirmed in the same transaction as the payment.
+10. Delivery confirmation must be recorded after all shipments for the order are delivered.
+11. The appeal window must follow the approved business policy: `appeal_window_hours` system setting (default 24).
+12. Seller payout must not be released while an applicable appeal is open.
+13. Payout eligibility must be separate from payment status.
+14. Order status changes must be recorded.
+15. Financial and order history must not be silently overwritten.
 
 ## 9.2 `order_items`
 
@@ -1004,16 +1076,22 @@ Stores products purchased in an order.
 | sku | VARCHAR(80) | NOT NULL | SKU snapshot |
 | quantity | INTEGER | NOT NULL | Purchased quantity |
 | unit_price | NUMERIC(12,2) | NOT NULL | Purchase price |
-| delivery_fee_type | VARCHAR(20) | NOT NULL | Fee type |
-| delivery_fee | NUMERIC(12,2) | NOT NULL | Shipping snapshot |
+| product_delivery_fee_type | VARCHAR(20) | NOT NULL | Product listing delivery setting snapshot |
+| product_delivery_fee | NUMERIC(12,2) | NOT NULL | Configured listing fee snapshot |
 | line_subtotal | NUMERIC(12,2) | NOT NULL | Product subtotal |
+| commission_rate | NUMERIC(5,4) | NOT NULL, DEFAULT 0.0500, CHECK (commission_rate BETWEEN 0 AND 1) | Commission rate applied to this line; proposed default 5% |
+| commission_amount | NUMERIC(12,2) | NOT NULL, CHECK (commission_amount >= 0) | Commission amount snapshot for this line |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 
 Rules:
 
 - Quantity must be greater than zero.
 - Unit price must be greater than zero.
-- Delivery fees must be non-negative.
+- `line_subtotal` must equal `quantity * unit_price`.
+- Product delivery-setting snapshots must match the associated checkout item.
+- Commission rate and amount are snapshotted when the order is created; the rate must be between 0 and 1.
+- Commission amount is calculated from the line subtotal using the approved rounding policy.
+- Shipment fees are stored on deliveries and must not be duplicated on order items.
 - Snapshot information must remain available if the original product or variant changes.
 - Each order item must belong to the seller associated with its order.
 
@@ -1068,6 +1146,7 @@ Records changes to product variant stock.
 | variant_id | BIGINT | FK, NOT NULL | Product variant |
 | checkout_id | BIGINT | FK, NULL | Related checkout |
 | order_id | BIGINT | FK, NULL | Related order |
+| reservation_id | BIGINT | FK, NULL | Related reservation |
 | movement_type | VARCHAR(30) | NOT NULL | Movement type |
 | quantity | INTEGER | NOT NULL | Quantity changed |
 | reference_note | TEXT | NULL | Explanation |
@@ -1091,7 +1170,7 @@ Tracks reserved stock for checkout items.
 |---|---|---|---|
 | reservation_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Reservation ID |
 | checkout_id | BIGINT | FK, NOT NULL | Checkout |
-| checkout_item_id | BIGINT | FK, NOT NULL | Checkout item |
+| checkout_item_id | BIGINT | FK, UNIQUE, NOT NULL | Checkout item; one reservation per item |
 | order_id | BIGINT | FK, NULL | Generated order |
 | variant_id | BIGINT | FK, NOT NULL | Product variant |
 | quantity | INTEGER | NOT NULL | Reserved quantity |
@@ -1110,10 +1189,17 @@ Reservation statuses:
 Rules:
 
 - Physical stock and reserved stock must be tracked separately.
-- Available stock equals physical stock minus active reservations.
-- Reservation must occur transactionally.
+- Available stock equals `stock_quantity - reserved_quantity` on the variant (no aggregate over reservation rows on the hot path).
+- Reservation is one guarded atomic statement per variant: `UPDATE product_variants SET reserved_quantity = reserved_quantity + :qty WHERE variant_id = :id AND stock_quantity - reserved_quantity >= :qty`; zero rows updated means unavailable and the whole checkout is rolled back.
+- Variants are always reserved in ascending `variant_id` order so concurrent checkouts cannot deadlock.
+- A reservation is created when checkout is created, in the same transaction that verifies availability and creates checkout items.
+- Each checkout item has one reservation record; reservation creation must be transactionally protected against concurrent checkout requests.
+- Unique constraint: `checkout_item_id`.
 - Successful payment consumes the appropriate reservation.
 - Expired or cancelled checkout releases reservations.
+- Reservation expiry matches the checkout payment deadline (default 15 minutes) and is released by a scheduled worker job that scans `expires_at` for active reservations.
+- A customer may hold at most 3 unpaid checkouts at once, to prevent stock hoarding.
+- Late payment rule: if a verified payment arrives after the reservation expired, the system tries to reserve the stock again; if available the order is confirmed and the payment is flagged `late_payment`; if not, the payment is refunded in full and the customer is notified.
 - Concurrent checkouts must not oversell products.
 - Reservation operations must be recorded in stock movements.
 
@@ -1140,6 +1226,8 @@ Stores payment attempts associated with a checkout.
 | provider_response | JSONB | NULL | Sanitized provider response |
 | idempotency_key | VARCHAR(150) | UNIQUE, NOT NULL | Duplicate prevention |
 | failure_reason | TEXT | NULL | Failure explanation |
+| late_payment | BOOLEAN | NOT NULL, DEFAULT FALSE | Payment verified after the checkout reservation expired |
+| reconciled_at | TIMESTAMPTZ | NULL | Last successful reconciliation with the provider |
 | initiated_at | TIMESTAMPTZ | DEFAULT NOW() | Initiation time |
 | confirmed_at | TIMESTAMPTZ | NULL | Confirmation time |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
@@ -1167,6 +1255,91 @@ Rules:
 8. Payment records must be preserved for auditing.
 9. Provider credentials must not be stored in plaintext.
 10. Successful payment does not mean seller payout is completed.
+11. `provider_transaction_id` must be unique when present (partial unique index).
+12. Payment confirmation, creation/confirmation of every seller order of the checkout, consumption of reservations and the escrow ledger journal for the payment happen in one database transaction, so a checkout is never left half-paid.
+13. A scheduled reconciliation job queries the provider for payments still `initiated` or `pending` after 5 minutes and settles or expires them.
+14. Every provider callback is stored raw (see 11.4) before it is processed; only the server-side provider verification result may mark a payment `successful`.
+15. Payment status values are protected by a CHECK constraint.
+
+## 11.2 `refunds`
+
+Stores provider refund attempts associated with an order and its original checkout payment.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| refund_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Refund ID |
+| order_id | BIGINT | FK, NOT NULL | Seller-specific order being refunded |
+| payment_id | BIGINT | FK, NOT NULL | Original checkout payment |
+| refund_reference | VARCHAR(100) | UNIQUE, NOT NULL | Marketplace refund reference |
+| refund_amount | NUMERIC(12,2) | NOT NULL, CHECK (refund_amount > 0) | Total amount requested for this refund |
+| currency | VARCHAR(3) | DEFAULT 'ETB' | Refund currency |
+| refund_status | VARCHAR(30) | NOT NULL | Refund status |
+| provider_refund_id | VARCHAR(150) | NULL | Provider refund reference |
+| idempotency_key | VARCHAR(150) | UNIQUE, NOT NULL | Duplicate prevention |
+| reason | TEXT | NOT NULL | Refund reason |
+| initiated_by_user_id | BIGINT | FK, NULL | Authorized initiator |
+| failure_reason | TEXT | NULL | Failure explanation |
+| requested_at | TIMESTAMPTZ | DEFAULT NOW() | Request time |
+| processed_at | TIMESTAMPTZ | NULL | Completion time |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
+| updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
+
+Refund statuses:
+
+- pending
+- processing
+- succeeded
+- failed
+- cancelled
+
+Rules:
+
+- Each refund belongs to one seller-specific order and references the original payment for that order's checkout.
+- Refund item allocations must sum to `refund_amount`.
+- Refund requests and provider callbacks must be idempotent.
+- Refund records must preserve provider references and failure details.
+- A refund must not exceed the remaining refundable amount for its order items; enforce this transactionally.
+
+## 11.3 `refund_items`
+
+Allocates each refund to one or more order items.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| refund_item_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Refund allocation ID |
+| refund_id | BIGINT | FK, NOT NULL | Parent refund |
+| order_item_id | BIGINT | FK, NOT NULL | Refunded order item |
+| refunded_quantity | INTEGER | NOT NULL, DEFAULT 0, CHECK (refunded_quantity >= 0) | Refunded units; zero for an amount-only adjustment |
+| refund_amount | NUMERIC(12,2) | NOT NULL, CHECK (refund_amount > 0) | Amount allocated to this item |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
+
+Rules:
+
+- `refund_amount` must be greater than zero and `refunded_quantity` must be non-negative.
+- Unique constraint: `(refund_id, order_item_id)`; a refund has at most one allocation row per order item.
+- Each allocation's order item must belong to the same order as its parent refund.
+- The sum of pending, processing, and successful allocations for an order item must not exceed its refundable balance.
+- Total refunded quantity for an order item must not exceed the purchased quantity.
+- Repeated refund allocations for an item must be retained as separate records; do not overwrite refund history.
+
+## 11.4 `provider_webhook_events`
+
+Stores every provider callback exactly as received so retries are deduplicated and evidence is preserved.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| event_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Event ID |
+| provider | VARCHAR(30) | NOT NULL | Provider name (telebirr) |
+| provider_event_id | VARCHAR(150) | NOT NULL | Provider's event or transaction reference |
+| signature_valid | BOOLEAN | NOT NULL | Result of signature verification |
+| payload | JSONB | NOT NULL | Raw sanitized callback |
+| received_at | TIMESTAMPTZ | DEFAULT NOW() | Receipt time |
+| processed_at | TIMESTAMPTZ | NULL | Processing time |
+
+Rules:
+
+- Unique constraint: `(provider, provider_event_id)`; a repeated callback is a no-op.
+- A callback with an invalid signature is stored but never processed.
 
 ---
 
@@ -1179,7 +1352,8 @@ Stores seller-related escrow balances.
 | Field | PostgreSQL Type | Constraint | Description |
 |---|---|---|---|
 | escrow_account_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Account ID |
-| seller_id | BIGINT | FK, UNIQUE, NOT NULL | Seller |
+| account_type | VARCHAR(30) | NOT NULL, CHECK (account_type IN ('SELLER','PROVIDER_CLEARING','PLATFORM_COMMISSION','DELIVERY_PAYABLE')) | Seller account or platform account |
+| seller_id | BIGINT | FK, NULL, UNIQUE per currency | Seller (required for SELLER accounts, NULL for platform accounts) |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
 | held_balance | NUMERIC(12,2) | DEFAULT 0 | Funds currently held |
 | eligible_balance | NUMERIC(12,2) | DEFAULT 0 | Funds eligible for payout |
@@ -1194,6 +1368,8 @@ Rules:
 - Balance updates must occur through financial transactions.
 - Account balances must reconcile with escrow transaction records.
 - A balance field is a maintained summary, not the sole financial source of truth.
+- Platform accounts (`PROVIDER_CLEARING`, `PLATFORM_COMMISSION`, `DELIVERY_PAYABLE`) exist so every payment, commission, delivery fee, release, refund and payout has both sides recorded.
+- Seller balances have `CHECK (balance >= 0)`; because every posting locks the account row, two concurrent payouts can never overdraw a seller.
 
 ## 12.2 `escrow_transactions`
 
@@ -1206,8 +1382,12 @@ Records financial movements in escrow.
 | payment_id | BIGINT | FK, NULL | Source payment |
 | order_id | BIGINT | FK, NULL | Related order |
 | seller_payout_id | BIGINT | FK, NULL | Related payout |
+| refund_id | BIGINT | FK, NULL | Related refund |
 | transaction_type | VARCHAR(40) | NOT NULL | Transaction type |
-| amount | NUMERIC(12,2) | NOT NULL | Amount |
+| journal_reference | VARCHAR(120) | NOT NULL | Groups all balanced entries of one financial event |
+| direction | CHAR(1) | NOT NULL, CHECK (direction IN ('D','C')) | Debit or credit |
+| balance_bucket | VARCHAR(30) | NOT NULL | held, eligible, paid, provider_clearing, platform_commission or delivery_payable |
+| amount | NUMERIC(12,2) | NOT NULL, CHECK (amount > 0) | Amount |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
 | reference_number | VARCHAR(120) | UNIQUE, NOT NULL | Reference |
 | transaction_status | VARCHAR(30) | NOT NULL | Status |
@@ -1227,7 +1407,11 @@ Transaction types:
 
 Rules:
 
-- Financial transactions must be immutable.
+- Financial transactions must be immutable: UPDATE, DELETE and TRUNCATE are blocked by triggers and revoked from the application role.
+- Double-entry rule: all entries sharing a `journal_reference` must have debits equal to credits, enforced by a deferred constraint trigger at COMMIT, with at least two entries per journal.
+- Postings are retry-safe: `reference_number` is derived from the business event (for example `payment:<id>`, `release:<order_id>`, `payout:<payout_id>`, `refund:<refund_id>`) and is unique.
+- Money flow: payment received (debit provider clearing; credit seller held, platform commission, delivery payable); release after the appeal window (debit held; credit eligible); payout (debit eligible; credit provider clearing); refund (debit held and commission reversal; credit provider clearing).
+- A nightly reconciliation job compares every account balance with the sum of its entries and alerts on any difference.
 - Corrections must use compensating transactions.
 - Escrow transactions must have valid references.
 - Transactions must be processed atomically.
@@ -1275,6 +1459,8 @@ Rules:
 
 - Payout amount must be positive.
 - Seller payout must be supported by eligible escrow funds.
+- Payout amount equals the sum of its `payout_items` (13.3).
+- Payout mode is a system setting: `manual` (an Admin pays through Telebirr and records the provider reference) until written Telebirr confirmation of seller disbursement and the legal check on holding funds are obtained; then `automatic`.
 - Open appeals must block release of affected funds.
 - Payout requests must be auditable.
 - Completed payouts must not be silently edited.
@@ -1299,19 +1485,40 @@ Stores adjustments to seller payout balances.
 
 Adjustments must be audited and must not silently rewrite previous financial transactions.
 
+## 13.3 `payout_items`
+
+Links each payout to the orders it pays, so one order can never be paid twice.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| payout_item_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Item ID |
+| payout_id | BIGINT | FK, NOT NULL | Payout |
+| order_id | BIGINT | FK, NOT NULL | Paid order |
+| amount | NUMERIC(12,2) | NOT NULL, CHECK (amount > 0) | Amount paid for this order |
+| item_status | VARCHAR(20) | NOT NULL, DEFAULT 'active', CHECK (item_status IN ('active','reversed')) | Status |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
+
+Rules:
+
+- Partial unique index on `order_id` where `item_status = 'active'`: an order can have only one active payout.
+- `orders.payout_eligibility_status` is a projection of the ledger and is changed only in the same transaction as the journal that changes it.
+
 ---
 
 # PART 14: DELIVERY MANAGEMENT
 
 ## 14.1 `deliveries`
 
-Stores delivery information for each seller-specific order.
+Stores shipment information and the actual delivery charge for each shipment.
 
 | Field | PostgreSQL Type | Constraint | Description |
 |---|---|---|---|
 | delivery_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Delivery ID |
-| order_id | BIGINT | FK, UNIQUE, NOT NULL | Related order |
+| order_id | BIGINT | FK, NOT NULL | Related seller-specific order |
 | seller_id | BIGINT | FK, NOT NULL | Responsible seller |
+| delivery_fee_type | VARCHAR(20) | NOT NULL, CHECK (delivery_fee_type IN ('free', 'fixed')) | Shipment fee type |
+| delivery_fee | NUMERIC(12,2) | NOT NULL, CHECK (delivery_fee >= 0) | Actual charge for this shipment |
+| currency | VARCHAR(3) | DEFAULT 'ETB' | Shipment fee currency |
 | delivery_model | VARCHAR(40) | NOT NULL | Delivery model |
 | delivery_method | VARCHAR(40) | NULL | Delivery method |
 | courier_provider_id | BIGINT | FK, NULL | Courier provider |
@@ -1350,15 +1557,41 @@ Delivery statuses:
 
 Rules:
 
-- One delivery record is associated with one seller-specific order in the initial design.
+- One shipment belongs to one seller-specific order; a seller-specific order may have multiple shipments.
+- A shipment contains order items through `delivery_items`.
+- A shipment delivery fee is charged once for that shipment, not once for every item in it.
+- Free shipment delivery requires `delivery_fee_type = 'free'` and `delivery_fee = 0`; fixed shipment delivery requires `delivery_fee_type = 'fixed'` and `delivery_fee > 0`.
+- Combined field check: `CHECK ((delivery_fee_type = 'free' AND delivery_fee = 0) OR (delivery_fee_type = 'fixed' AND delivery_fee > 0))`.
+- The order's `delivery_total` equals the sum of its shipment fees; the checkout's `delivery_total` equals the sum of its seller orders' shipment fees.
+- The actual shipment fee must be established before the customer pays and preserved as a snapshot.
 - Only authorized parties may manage delivery information.
 - Seller-managed delivery is controlled by the responsible seller.
 - Platform-coordinated delivery is controlled by authorized platform personnel.
 - Partner-courier delivery must reference the assigned courier provider.
 - Delivery status changes must be recorded.
-- Delivery model and product shipping fee are separate concepts.
+- Delivery model, product listing delivery setting, and actual shipment fee are separate concepts.
+- Default shipment fee rule: `0` if every item in the shipment is free-delivery; otherwise the highest fixed fee among the items (see 1.4).
 
-## 14.2 `courier_providers`
+## 14.2 `delivery_items`
+
+Maps quantities of order items to shipments.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| delivery_item_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Shipment item ID |
+| delivery_id | BIGINT | FK, NOT NULL | Shipment |
+| order_item_id | BIGINT | FK, NOT NULL | Shipped order item |
+| quantity | INTEGER | NOT NULL, CHECK (quantity > 0) | Quantity assigned to this shipment |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Assignment time |
+
+Constraints and rules:
+
+- Unique constraint: `(delivery_id, order_item_id)`.
+- Quantity must be greater than zero.
+- The order item and shipment must belong to the same seller order.
+- The total quantity assigned across shipments must not exceed the order item's purchased quantity; enforce transactionally.
+
+## 14.3 `courier_providers`
 
 Stores approved delivery partner information.
 
@@ -1378,7 +1611,7 @@ Provider statuses:
 - inactive
 - suspended
 
-## 14.3 `delivery_status_history`
+## 14.4 `delivery_status_history`
 
 Records delivery status changes.
 
@@ -1392,7 +1625,7 @@ Records delivery status changes.
 | notes | TEXT | NULL | Explanation |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Change time |
 
-## 14.4 `delivery_confirmation_otps`
+## 14.5 `delivery_confirmation_otps`
 
 Stores hashed OTP information for customer delivery confirmation.
 
@@ -1418,6 +1651,8 @@ Rules:
 - Used OTPs cannot be reused.
 - OTP verification must match the correct customer and delivery.
 - Delivery confirmation must be recorded transactionally.
+- The OTP is generated for the customer and shown only to the customer; delivery is confirmed only when the OTP is entered by the delivering party or the customer confirms receipt in the app. A seller can never confirm delivery without the customer's OTP or confirmation, because confirmation starts the appeal clock and the payout path.
+- A courier-dispatched order that is never confirmed is auto-confirmed after `auto_confirm_delivery_days` (default 7) by a scheduled job.
 
 ---
 
@@ -1480,6 +1715,8 @@ Rules:
 - Disputed funds must be held according to the approved financial policy.
 - Appeal decisions must be recorded.
 - Appeal resolution must trigger the appropriate escrow and payout updates.
+- Only one open appeal per order: partial unique index on `order_id` where `appeal_status IN ('submitted','under_review','awaiting_information')`.
+- `disputed_amount` must be zero or greater and cannot exceed the order total.
 - Only authorized personnel may resolve an appeal.
 
 ## 15.2 `appeal_evidence`
@@ -1837,6 +2074,32 @@ Rules:
 - Repeated guessing must be restricted.
 - Privileged account recovery must require additional verification.
 
+## 20.2 `sessions`
+
+Stores revocable login sessions (rotating refresh tokens).
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| session_id | UUID | PK, DEFAULT gen_random_uuid() | Session ID |
+| user_id | BIGINT | FK, NOT NULL | User |
+| family_id | UUID | NOT NULL | One login = one family of rotating refresh tokens |
+| refresh_token_hash | BYTEA | UNIQUE, NOT NULL | SHA-256 of the opaque refresh token (the token itself is never stored) |
+| parent_session_id | UUID | FK, NULL | Previous token in the rotation chain |
+| user_agent | TEXT | NULL | Client description |
+| ip_address | INET | NULL | Client address |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
+| last_used_at | TIMESTAMPTZ | NULL | Last use |
+| used_at | TIMESTAMPTZ | NULL | Set when rotated |
+| expires_at | TIMESTAMPTZ | NOT NULL | Expiry |
+| revoked_at | TIMESTAMPTZ | NULL | Revocation time |
+| revoked_reason | VARCHAR(40) | NULL | Reason |
+
+Rules:
+
+- Refresh tokens are rotated on every use; presenting an already-used token revokes the whole family (token-theft detection).
+- Suspension, restriction, role change and emergency override increment `users.token_version` and revoke the user's sessions so they take effect immediately.
+- Privileged routes also re-check `account_status` and permissions in the database on each request.
+
 ---
 
 # PART 21: OWNER RECOVERY AND SUCCESSION
@@ -1929,9 +2192,9 @@ A customer purchases:
 | Item | Amount |
 |---|---:|
 | Traditional dress | ETB 2,500 |
-| Dress delivery | ETB 150 |
+| Dress shipment delivery | ETB 150 |
 | Handmade basket | ETB 850 |
-| Basket delivery | ETB 0 |
+| Basket shipment delivery | ETB 0 |
 | Total checkout | ETB 3,500 |
 
 The checkout creates two separate orders:
@@ -1997,7 +2260,7 @@ Tables:
 7. Seller enters prices and stock quantities.
 8. Seller uploads product images.
 9. Seller uploads optional short-form videos.
-10. Seller selects delivery fee settings.
+10. Seller selects either free delivery or fixed delivery and enters the fee amount for fixed delivery.
 11. Product is submitted for review.
 12. Authorized Admin or Super Admin reviews the product.
 13. Product approval is recorded.
@@ -2041,13 +2304,13 @@ Tables:
 5. Backend groups cart items by seller.
 6. Backend checks product approval and availability.
 7. Backend checks current prices.
-8. Backend calculates seller-specific subtotals and delivery fees.
+8. Backend groups items into planned shipments and calculates shipment fees from product delivery settings using the fee rule approved for the release.
 9. A checkout record is created.
 10. Checkout items are saved with purchase-time snapshots.
 11. A separate order is created for each seller.
-12. Order delivery address snapshots are created.
-13. Stock reservations are created transactionally.
-14. Checkout payment deadline is established.
+12. Shipment records, shipment-item assignments, and order delivery address snapshots are created; shipment totals are recorded on the orders and checkout.
+13. Stock reservations are created transactionally as part of checkout creation.
+14. Checkout payment deadline and matching reservation expiry are established.
 15. Customer proceeds to payment.
 
 Tables:
@@ -2059,10 +2322,12 @@ Tables:
 - `orders`
 - `order_items`
 - `order_delivery_addresses`
+- `deliveries`
+- `delivery_items`
 - `stock_reservations`
 - `stock_movements`
 
-The complete operation must be transactional to prevent partially created orders and inconsistent stock reservations.
+The complete operation must be transactional to prevent partially created orders, shipment totals, and inconsistent stock reservations.
 
 ## 23.6 Payment Through Telebirr
 
@@ -2097,9 +2362,9 @@ The expiration process must be idempotent and transactional.
 2. Seller views orders belonging to their account.
 3. Seller opens a seller-specific order.
 4. Seller prepares purchased products.
-5. Seller arranges delivery using an authorized delivery model.
-6. Delivery information is recorded.
-7. Delivery status is updated.
+5. Seller fulfills the shipment plan established for the order using an authorized delivery model.
+6. Shipment information and order-item quantities are recorded against each shipment.
+7. Shipment statuses are updated.
 8. Customer receives delivery notifications.
 
 Tables:
@@ -2112,20 +2377,21 @@ Tables:
 
 ## 23.9 Customer Confirms Delivery
 
-1. System generates a delivery confirmation OTP.
+1. System generates a delivery confirmation OTP for a shipment.
 2. OTP is sent to the customer's verified phone.
-3. Seller or authorized delivery personnel completes handover.
+3. Seller or authorized delivery personnel completes the shipment handover.
 4. Customer provides the OTP.
 5. Backend verifies the OTP.
-6. Delivery becomes delivered.
-7. Order receives its delivery confirmation timestamp.
-8. Appeal eligibility and expiration are calculated.
-9. Status history is recorded.
+6. The shipment becomes delivered.
+7. When every shipment for the seller order is delivered, the order receives its delivery confirmation timestamp.
+8. The 24-hour appeal window is calculated from that order timestamp.
+9. Shipment and order status histories are recorded.
 10. Customer and seller receive notifications.
 
 Tables:
 
 - `deliveries`
+- `delivery_items`
 - `delivery_confirmation_otps`
 - `orders`
 - `delivery_status_history`
@@ -2161,11 +2427,22 @@ Tables:
 2. Customer and seller evidence is evaluated.
 3. Resolution is recorded.
 4. Appeal status changes.
-5. Refund, partial refund, or release decisions are processed.
-6. Escrow transactions are updated.
-7. Payout eligibility is recalculated.
-8. Customer and seller receive notifications.
-9. Audit records are created.
+5. Any refund is allocated to the affected order item(s) and submitted to the original payment provider.
+6. Refund status and provider result are recorded.
+7. Escrow transactions are updated.
+8. Payout eligibility is recalculated.
+9. Customer and seller receive notifications.
+10. Audit records are created.
+
+Tables:
+
+- `order_appeals`
+- `appeal_status_history`
+- `refunds`
+- `refund_items`
+- `payments`
+- `escrow_transactions`
+- `audit_logs`
 
 All financial effects must be performed transactionally.
 
@@ -2175,7 +2452,7 @@ All financial effects must be performed transactionally.
 2. Backend calculates eligible escrow funds.
 3. Backend checks unresolved appeals.
 4. Backend checks payout restrictions.
-5. Eligible payout amount is calculated.
+5. Eligible payout amount is calculated using the order-item commission snapshots and the approved settlement policy.
 6. Payout request is created or initiated according to the approved payout policy.
 7. Authorized processing takes place.
 8. External payout result is verified.
@@ -2297,8 +2574,9 @@ Tables:
 - A cart may contain products from multiple sellers.
 - Multi-seller checkout must generate separate seller-specific orders.
 - Checkout totals must equal the sum of its seller orders.
+- Checkout amount due equals product subtotal plus actual shipment fees; commission is not added to the customer's amount due.
 - Purchase-time product information must be preserved.
-- Stock must be checked before order creation.
+- Stock must be checked and reserved when checkout is created.
 - Overselling must be prevented.
 - Checkout and stock reservation must be transactional.
 
@@ -2308,6 +2586,8 @@ Tables:
 - Duplicate payment notifications must be handled idempotently.
 - Payment amount must match checkout amount.
 - Financial records must preserve transaction history.
+- Refunds must allocate amounts to order items and must not exceed the remaining refundable balance.
+- Commission rate and amount must be snapshotted for each order item.
 - Customer payment and seller payout must remain separate.
 - Seller payout must not exceed eligible funds.
 - Open appeals must block release of the disputed funds.
@@ -2315,7 +2595,11 @@ Tables:
 
 ## 24.5 Delivery Integrity
 
-- Each delivery must reference a valid seller-specific order.
+- Each shipment must reference a valid seller-specific order.
+- Shipment fees must be recorded once per shipment and summed into the parent order and checkout totals.
+- Shipment items must belong to the same seller order as the shipment.
+- Quantities assigned to shipments must not exceed the purchased quantity.
+- The order is delivered only after all of its shipments are delivered.
 - Delivery model must be valid.
 - Partner-courier deliveries must reference an approved courier.
 - Delivery confirmation requires a valid OTP.
@@ -2328,6 +2612,7 @@ Tables:
 - Appeals must reference valid orders.
 - Only the customer who owns the order may submit its appeal.
 - Appeal submission must follow the approved time window.
+- For split shipments, the draft starts the order's appeal window after all shipments are delivered; confirm this rule before implementation.
 - Evidence access must be restricted.
 - Appeal decisions must be recorded.
 - Financial consequences must be processed transactionally.
@@ -2395,6 +2680,12 @@ Payout processing must prevent the same eligible balance from being paid twice.
 
 Appeal resolution and payout release must not execute in a way that releases disputed funds.
 
+Additional concurrency and reliability rules:
+
+- Variants are reserved in ascending `variant_id` order with one guarded atomic update each (see 10.2).
+- Notifications, emails and SMS are created as outbox rows inside the same transaction as the business event and delivered by the worker with retries, so no event is lost or sent for a rolled-back transaction.
+- Scheduled and queued work (reservation expiry, payment reconciliation, auto-confirm delivery, payout eligibility, ledger reconciliation, notification delivery, video processing) runs in a separate worker process; every job is idempotent.
+
 ---
 
 # PART 26: RECOMMENDED DATABASE INDEXES
@@ -2424,13 +2715,19 @@ Appeal resolution and payout release must not execute in a way that releases dis
 | order_items | order_id | Order details |
 | payments | checkout_id | Payment lookup |
 | payments | merchant_reference | Payment verification |
+| refunds | order_id | Order refund history |
+| refunds | payment_id | Original payment lookup |
+| refund_items | order_item_id | Item refund history |
 | escrow_transactions | escrow_account_id | Financial history |
 | escrow_transactions | order_id | Order financial history |
 | seller_payouts | seller_id | Seller payout history |
 | seller_payouts | payout_status | Payout processing |
 | stock_movements | variant_id | Stock history |
+| stock_movements | reservation_id | Reservation movement history |
 | stock_reservations | checkout_id | Checkout reservations |
 | deliveries | order_id | Delivery lookup |
+| delivery_items | delivery_id | Shipment contents |
+| delivery_items | order_item_id | Item shipment lookup |
 | delivery_status_history | delivery_id | Delivery history |
 | order_appeals | order_id | Appeal lookup |
 | order_appeals | appeal_status | Appeal processing |
@@ -2442,6 +2739,15 @@ Appeal resolution and payout release must not execute in a way that releases dis
 | audit_logs | actor_user_id | Audit lookup |
 | audit_logs | created_at | Audit history |
 | notifications | user_id | User notifications |
+| orders | (seller_id, order_status) | Seller order lists |
+| orders | appeal_window_expires_at WHERE payout_eligibility_status = 'held' | Payout-eligibility worker scan |
+| stock_reservations | expires_at WHERE reservation_status = 'active' | Reservation expiry job |
+| payments | initiated_at WHERE payment_status IN ('initiated','pending') | Payment reconciliation job |
+| payments | provider_transaction_id UNIQUE WHERE NOT NULL | Duplicate provider transaction prevention |
+| checkouts | customer_id WHERE checkout_status IN ('pending_payment','payment_processing') | Open-checkout limit |
+| escrow_transactions | journal_reference | Journal balance check and reconciliation |
+| sessions | user_id WHERE revoked_at IS NULL | Active sessions |
+| products | GIN on `to_tsvector('simple', product_name \|\| ' ' \|\| description)` and GIN trigram on `product_name` | Product search |
 
 ## 26.1 Recommended Partial Unique Indexes
 
@@ -2455,6 +2761,8 @@ Partial unique indexes should enforce:
 - One active Owner.
 - One active assignment of a particular permission to an Admin.
 - One active escrow account per seller and currency, if the account model uses that rule.
+- One open appeal per order.
+- One active payout item per order.
 
 Additional indexes must be selected based on actual query patterns and performance testing.
 
@@ -2481,11 +2789,13 @@ The following table provides a preliminary module-level mapping. Exact FR identi
 | Order history | orders, order_status_history |
 | Inventory management | product_variants, stock_movements, stock_reservations |
 | Telebirr payments | payments |
+| Item-level refunds | refunds, refund_items |
+| Marketplace commission | checkouts, orders, order_items |
 | Escrow management | escrow_accounts, escrow_transactions |
 | Seller payout | seller_payouts, payout_adjustments |
-| Seller-managed delivery | deliveries, delivery_status_history |
-| Platform-coordinated delivery | deliveries, courier_providers |
-| Partner-courier delivery | deliveries, courier_providers |
+| Seller-managed delivery | deliveries, delivery_items, delivery_status_history |
+| Platform-coordinated delivery | deliveries, delivery_items, courier_providers |
+| Partner-courier delivery | deliveries, delivery_items, courier_providers |
 | Delivery confirmation | delivery_confirmation_otps |
 | Customer appeals | order_appeals, appeal_evidence, appeal_status_history |
 | Customer-seller chat | chat_conversations, chat_participants, chat_messages |
@@ -2521,6 +2831,7 @@ The following table provides a preliminary module-level mapping. Exact FR identi
 - Transactions must minimize unnecessary locking.
 - Video and image files must be stored outside PostgreSQL.
 - Database performance must support the application response-time targets.
+- Product search must use PostgreSQL full-text search (`tsvector`, `simple` configuration) and trigram indexes, not unindexed `ILIKE` scans.
 
 ## 28.3 Data Integrity
 
@@ -2530,6 +2841,7 @@ The following table provides a preliminary module-level mapping. Exact FR identi
 - Transactions must protect checkout, payment, escrow, and payout operations.
 - Historical order and financial data must be preserved.
 - All important state transitions must have corresponding history records.
+- Every status column must be protected by a CHECK constraint (or enum) listing its permitted values; transition order is enforced in the service layer.
 
 ## 28.4 Backup and Recovery
 
@@ -2537,9 +2849,9 @@ The database implementation must support the approved project backup and recover
 
 The initial targets are:
 
-- Daily database backups.
+- Continuous WAL archiving (point-in-time recovery) plus daily base backups.
 - 30-day backup retention.
-- Recovery Point Objective (RPO) of no more than 24 hours.
+- Recovery Point Objective (RPO) of no more than 5 minutes, because the database holds payments and ledger records.
 - Recovery Time Objective (RTO) of no more than 4 hours.
 
 Backup restoration must be tested before production release.
@@ -2574,9 +2886,9 @@ Private documents and chat attachments must not be exposed through unrestricted 
 
 # PART 29: DOCUMENT STATUS
 
-This document defines the updated database design for the Ethiopian Cultural Marketplace.
+This document defines the review-ready ERD and database schema draft for the Ethiopian Cultural Marketplace.
 
-Version 1.2 expands the original database architecture to support:
+Version 1.4 proposes a schema that supports:
 
 1. Project Scope Version 1.0.
 2. Marketplace FR/NFR Version 1.4, subject to final requirement-by-requirement verification.
@@ -2589,12 +2901,13 @@ Version 1.2 expands the original database architecture to support:
 9. Telebirr payment processing.
 10. Escrow management.
 11. Seller payout processing.
-12. Multiple delivery models.
-13. Delivery confirmation.
-14. Financial and administrative auditing.
-15. Owner recovery and succession.
+12. Shipment-level delivery fees, with listing-level delivery choices retained as snapshots.
+13. Checkout-time stock reservations.
+14. A proposed 5% item-level commission snapshot.
+15. Item-allocated refunds.
+16. Delivery confirmation, financial and administrative auditing, and Owner recovery and succession.
 
-**Document Version:** 1.2 – Updated Design Draft  
-**Status:** Pending Review and Approval
+**Document Version:** 1.4 – Review-Ready Database Design Draft  
+**Status:** Review Draft – Pending Approval of Listed Assumptions
 
 **Next Development Document:** PostgreSQL Database Implementation Script, including table creation, primary keys, foreign keys, constraints, indexes, triggers, transaction-supporting structures, and initial role and permission records.

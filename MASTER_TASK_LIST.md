@@ -14,7 +14,6 @@ Ethiopia
 Responsive web application for desktop, tablet and mobile browsers
 ## Scope
 Production-ready, multi-vendor e-commerce platform covering customer and seller commerce, marketplace administration, governance, payment, escrow, delivery, chat moderation, short videos, reviews, audit logging and release operations.
-
 ---
 ## Milestone 1: Project Foundation and Architecture
 
@@ -24,17 +23,17 @@ _Establish the complete backend and frontend development foundations and the dat
 
 - **Task Name:** Backend Project Foundation (`T-01`)
 
-- **Description:** Implement the Node.js and Express.js feature-based backend structure, centralized configuration, environment validation, PostgreSQL connection pooling, shared middleware, health checks and graceful shutdown.
+- **Description:** Implement the Node.js and Express.js feature-based backend structure, centralized configuration, environment validation, PostgreSQL connection pooling, shared middleware, health checks and graceful shutdown. Provide a separate worker entrypoint (same codebase) running the PostgreSQL-backed job queue for reservation expiry, payment reconciliation, payout eligibility and notification delivery.
 - **Reference:** `/Technical_Architecture/backend/foundation/project-setup.md` (existing)
 
 - **Task Name:** Database Schema and Migrations (`T-02`)
 
-- **Description:** Create PostgreSQL migrations for users, roles, permissions, profiles, addresses, catalog, cart, checkout, order, inventory, payment, escrow, payout, delivery, appeal, chat, video, review, notification and audit entities.
+- **Description:** Create PostgreSQL migrations for users, roles, permissions, profiles, addresses, catalog, cart, checkout, order, inventory, payment, escrow, payout, delivery, appeal, chat, video, review, notification and audit entities, including the ledger journal structure, payout items, sessions, provider webhook events and the variant reserved-quantity counter defined in the database design.
 - **Reference:** `/backend/foundation/database-migrations.md` (proposed)
 
 - **Task Name:** Database Constraints and Seed Data (`T-03`)
 
-- **Description:** Add primary keys, foreign keys, uniqueness rules, at-least-one-contact and non-negative-stock constraints, ETB monetary types, state indexes and repeatable initial role, permission and category seed data.
+- **Description:** Add primary keys, foreign keys, uniqueness rules, at-least-one-contact and non-negative-stock constraints, ETB monetary types, state indexes and repeatable initial role, permission and category seed data. Add CHECK constraints for every status column, ledger balance and immutability triggers, partial unique indexes, and system-setting seeds (appeal window, reservation TTL, open-checkout limit, commission rate, payout mode).
 - **Reference:** `/backend/foundation/database-seed.md` (proposed)
 
 - **Task Name:** Shared API Infrastructure (`T-04`)
@@ -304,12 +303,12 @@ _Integrate verified Telebirr payment collection without allowing spoofed or repe
 
 - **Task Name:** Telebirr Adapter (`T-45`)
 
-- **Description:** Configure the Telebirr merchant adapter, payment initiation, provider callbacks and server-side payment-query verification.
+- **Description:** Configure the Telebirr merchant adapter, payment initiation, provider callbacks and server-side payment-query verification. Store each raw callback before processing, run scheduled reconciliation of unsettled payments, and implement the late-payment rule (re-reserve or refund).
 - **Reference:** `/backend/payments/telebirr-integration.md` (proposed)
 
 - **Task Name:** Payment Idempotency (`T-46`)
 
-- **Description:** Implement idempotency keys and duplicate callback or repeated-request protection for all payment state changes.
+- **Description:** Implement idempotency keys and duplicate callback or repeated-request protection for all payment state changes, and idempotent ledger postings keyed by business event.
 - **Reference:** `/backend/payments/payment-idempotency.md` (proposed)
 
 - **Task Name:** Payment State Management (`T-47`)
@@ -404,7 +403,7 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 
 - **Task Name:** Payout Eligibility Worker (`T-61`)
 
-- **Description:** Mark seller payouts eligible only after delivery plus 24 hours, no open appeal or favorable appeal resolution.
+- **Description:** Mark seller payouts eligible only after delivery plus the configured appeal window (default 24 hours), no open appeal or favorable appeal resolution. Post the release as a balanced ledger journal, record paid orders in payout items so an order cannot be paid twice, and run the nightly ledger reconciliation.
 - **Reference:** `/backend/escrow/payout-release.md` (proposed)
 
 - **Task Name:** Payout and Refund Ledger (`T-62`)

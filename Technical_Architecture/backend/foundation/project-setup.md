@@ -24,6 +24,7 @@ All previously approved technologies remain unchanged:
 - dotenv
 - CommonJS
 - Feature-based modular architecture
+- `pg-boss` (PostgreSQL-backed job queue) running in a separate worker process started from the same codebase
 
 No ORM is permitted. Dependency versions must be compatible and locked in `package-lock.json`.
 
@@ -195,6 +196,7 @@ The previously approved security requirements remain in force:
 10. HTTPS enforcement in production.
 11. Explicit trusted reverse-proxy configuration.
 12. CSRF protection appropriate to the future authentication mechanism.
+13. Login rate limits are keyed by account identifier plus client IP (not IP alone), because many users share carrier IP addresses; general API limits are keyed by authenticated user id when available, otherwise by IP.
 
 Never log passwords, access tokens, cookies, secrets, database credentials or sensitive request bodies.
 
