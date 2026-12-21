@@ -1,10 +1,10 @@
-# Project Backend Foundation — T-01
+# Backend Project Foundation — T-01
 
-**Project:** Ethiopian Cultural Marketplace  
-**Milestone:** 1 — Project Foundation & Authentication  
-**Task ID:** T-01  
-**Task Name:** Project Backend Foundation  
-**Version:** 1.3  
+**Project:** Ethiopian Cultural Marketplace<br>
+**Milestone:** 1 — Project Foundation and Architecture<br>
+**Task ID:** T-01<br>
+**Task Name:** Backend Project Foundation<br>
+**Version:** 1.4<br>
 **Status:** Finalized Planning Specification — Ready for Implementation
 
 ## 1. Approved Decisions and Configuration
@@ -28,7 +28,24 @@ All previously approved technologies remain unchanged:
 
 No ORM is permitted. Dependency versions must be compatible and locked in `package-lock.json`.
 
-### 2. Environment configuration
+### Application and worker processes
+
+The backend must provide two independently startable processes from the same codebase:
+
+1. The HTTP API process.
+2. The background worker process using `pg-boss` and PostgreSQL.
+
+Requirements:
+
+- Provide separate, documented npm commands or equivalent entry points for starting the API and worker.
+- Starting the API must not implicitly start or fork the worker, and starting the worker must not start the HTTP listener.
+- Both processes must load the same centralized, validated configuration and use the shared database module. Each process must use one shared application pool for feature-module queries; feature modules must not create additional pools. Any connections managed internally by `pg-boss` must use the same validated database configuration.
+- The worker must initialize and stop `pg-boss` as part of its lifecycle and support handlers for reservation expiry, payment reconciliation, payout eligibility and notification delivery. Feature-specific job behavior and scheduling belong to their corresponding marketplace tasks.
+- Invalid configuration or failure to establish required startup dependencies must prevent that process from reporting itself as ready. Startup failures must be logged without exposing secrets and must result in a non-zero process exit.
+- On `SIGTERM` and `SIGINT`, the API must stop accepting new requests and allow in-flight requests to finish before closing its database pool. The worker must stop accepting new jobs, allow active jobs to finish within a documented shutdown limit, then stop `pg-boss` and close its database pool.
+- Shutdown handling must be idempotent when multiple shutdown signals arrive, must not leave the process reporting readiness, and must log failures without exposing credentials or sensitive data.
+
+### Environment configuration
 
 The following configuration decisions replace the corresponding proposed values in version 1.2.
 
@@ -62,7 +79,7 @@ Configuration must be loaded and validated once at startup. Secrets must never b
 
 The coding agent must document the reasoning behind recommended database pool settings, timeout values, request-body limits and reverse-proxy configuration. These values must not be silently invented or treated as user-approved decisions.
 
-### 3. CORS configuration
+### CORS configuration
 
 Only approved frontend websites may communicate with the backend through browser-based requests.
 
@@ -76,7 +93,7 @@ Requirements:
 - Do not invent production frontend URLs.
 - Leave actual frontend domain values configurable until the approved domains are available.
 
-### 4. API rate limits
+### API rate limits
 
 The following limits are explicitly approved.
 
@@ -99,7 +116,7 @@ Additional requirements:
 - Do not implement login or authentication business logic in T-01.
 - T-01 must establish the configuration and reusable middleware foundation. Authentication-specific endpoint integration belongs to the authentication tasks.
 
-### 5. Request-body size limits
+### Request-body size limits
 
 The coding agent must recommend a secure default for JSON and URL-encoded API requests.
 
@@ -111,7 +128,7 @@ Requirements:
 - Treat file and image uploads separately from ordinary API requests.
 - Do not assume ordinary JSON request limits are appropriate for future media uploads.
 
-### 6. Reverse-proxy configuration
+### Reverse-proxy configuration
 
 The coding agent must recommend a secure configuration appropriate for the deployment environment.
 
@@ -124,7 +141,7 @@ Requirements:
 - Keep proxy configuration disabled or appropriately restricted when no trusted proxy is configured.
 - Document the production deployment requirements before enabling proxy trust.
 
-### 7. Database pool and timeout settings
+### Database pool and timeout settings
 
 The coding agent must recommend production-appropriate defaults for:
 
@@ -138,7 +155,7 @@ The selected values must be configurable through environment variables and docum
 
 One shared pool must be used across all feature modules. Individual feature modules must not create independent pools.
 
-### 8. Country and location seed data
+### Country and location seed data
 
 The marketplace's initial country and location seed data must cover **Ethiopia only**.
 
@@ -152,7 +169,7 @@ Requirements:
 - Make the seed process repeatable and safe.
 - Do not automatically insert development sample data into staging or production.
 
-### 9. Production database migrations
+### Production database migrations
 
 Production migrations require manual human approval before execution.
 
@@ -166,7 +183,7 @@ Requirements:
 6. Record migration execution results.
 7. Never run migrations automatically during application startup.
 
-### 10. Production migration rollback and recovery
+### Production migration rollback and recovery
 
 Production rollback requires manual approval and controlled recovery.
 
@@ -278,9 +295,19 @@ Marketplace feature development
 
 T-01 establishes the foundation. It does not implement customer registration, login, verification, password recovery or role-based authorization.
 
-## 7. Acceptance Criteria Updates
+## 7. Acceptance Criteria
 
-In addition to all existing T-01 acceptance criteria, the following must be verified:
+T-01 is complete when the following foundation criteria are verified:
+
+- [ ] The HTTP API and background worker have separate, documented start commands or entry points and run independently.
+- [ ] The worker starts `pg-boss` against PostgreSQL and supports registration of jobs for reservation expiry, payment reconciliation, payout eligibility and notification delivery; feature-specific job behavior remains in its owning tasks.
+- [ ] Both processes use centralized startup configuration that validates required values and numeric limits once at startup, and share one application database pool per process across feature modules.
+- [ ] Required configuration is validated before either process starts serving work; invalid configuration or required dependency failures prevent readiness and produce a non-zero exit.
+- [ ] The API and worker handle `SIGTERM` and `SIGINT` with the graceful shutdown sequence defined above.
+- [ ] Shared middleware, centralized error handling, health checks and graceful shutdown are covered by automated tests.
+- [ ] Setup, environment configuration, API start, worker start and shutdown behavior are documented in the README.
+
+The following security, configuration and operational criteria must also be verified:
 
 - [ ] General API rate limit is 100 requests per minute.
 - [ ] Regular-user login limit is 10 attempts per minute.
@@ -300,8 +327,8 @@ In addition to all existing T-01 acceptance criteria, the following must be veri
 ## 8. Completion and Approval
 
 **Task ID:** T-01  
-**Task Name:** Project Backend Foundation  
-**Version:** 1.3
+**Task Name:** Backend Project Foundation
+**Version:** 1.4
 
 **Planning Status:** Finalized planning specification.  
 **Implementation Status:** Not started.  
