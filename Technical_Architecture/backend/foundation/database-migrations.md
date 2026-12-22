@@ -58,7 +58,9 @@ Create the tables and fields specified by the current ERD design, grouped as fol
    `seller_profiles`, `admin_profiles`, `super_admin_profiles`,
    `owner_profiles`, `owner_successors`, and `owner_recovery_events`.
 2. **Addresses and seller verification:** `customer_addresses`,
-   `seller_addresses`, and `seller_verification_records`.
+   `seller_addresses`, and `seller_verification_records`, plus the T-18
+   `seller_verification_submissions` and `seller_verification_upload_sessions`
+   tables (pending T-18/T-02 approval).
 3. **Catalog and moderation:** `categories`, `products`, `product_variants`,
    `product_images`, `product_videos`, `product_categories`,
    `product_approval_history`, and `video_moderation_history`.
@@ -93,6 +95,9 @@ The schema must include:
   their affected order items or shipments.
 - `escrow_transactions` journal fields (`journal_reference`, `direction`,
   `balance_bucket`, `amount`, and `currency`) for grouped debit/credit entries.
+- `seller_verification_submissions` and `seller_verification_upload_sessions`
+  per the T-18 specification, with `seller_profiles.verification_status` absent
+  (single source of truth is submission status).
 
 Do not store uploaded media files or plaintext passwords, verification codes,
 refresh tokens, or provider secrets in PostgreSQL.
@@ -222,8 +227,20 @@ schema; do not turn deferred alternatives into constraints or seeds.
    entries. Preserve double-entry accounting and immutable audit records; do
    not add a journal-header table.
 10. Use SRS Version 1.4 as the proposed requirements baseline, pending final
-    Owner review and approval. Project Scope Version 1.1 is complementary and
-    also pending final approval.
+     Owner review and approval. Project Scope Version 1.1 is complementary and
+     also pending final approval.
+11. Seller verification (T-18): store one dossier submission per attempt in
+    `seller_verification_submissions` with a dossier-level status
+    (`unsubmitted`, `submitted`, `under_review`, `approved`, `rejected`); each
+    document belongs to one submission; `seller_verification_records` carries
+    only document metadata/ownership via the submission (no document-level
+    status or reviewer fields); `seller_verification_upload_sessions` stores
+    short-lived, single-use upload capability owned by a seller/document type;
+    `seller_profiles.verification_status` is removed so submission status is the
+    single source of truth; historical submissions/decisions are preserved and
+    not rewritten. Pending design choices (storage/MIME/size/scanning, private
+    read mechanism, reapplication eligibility, identity type, notification on
+    submit) must remain deferred and must not become schema constraints.
 
 ### Explicitly deferred requirements
 
@@ -309,3 +326,20 @@ been implemented or run.
   review and approval.
 - **T-03 — Database Constraints and Seed Data:** follows T-02 and adds or
   verifies database integrity constraints and repeatable seed data.
+- **T-18 — Seller Verification Dossier:** defines the submission/upload-session
+  tables, dossier-level status, single-use sessions, and the removal of
+  `seller_profiles.verification_status`; T-02 must document/verify these schema
+  requirements but must not implement T-18 application logic. No T-18 migration
+  has been created or run.
+- **T-19 — Seller Application Moderation:** consumes
+  `seller_verification_submissions` for start-review/approve/reject transitions
+  and audit/notification events. T-19 requires no new business table under the
+  current model; T-02 must ensure the submission columns, five-value `CHECK`,
+  active-submission partial unique index, and moderation queue indexes exist.
+  No T-19 migration has been created or run.
+- **T-20 — Seller Publishing Restrictions:** read-only consumer of
+  `seller_verification_submissions.status` for publish/activation eligibility
+  and ownership enforcement. T-20 requires no new business table; T-02 must
+  ensure the submission columns, indexes (including latest-terminal lookup),
+  and partial unique active index exist. No T-20 migration has been created or
+  run.

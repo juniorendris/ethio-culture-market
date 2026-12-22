@@ -670,7 +670,6 @@ Customer date of birth will not be collected unless explicitly required by an ap
 | shop_name | VARCHAR(150) | NOT NULL | Shop name |
 | shop_description | TEXT | NULL | Shop description |
 | shop_logo | TEXT | NULL | Shop logo reference |
-| verification_status | VARCHAR(30) | NOT NULL | Verification status |
 | payout_status | VARCHAR(30) | NOT NULL | Payout eligibility status |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
@@ -2139,19 +2138,17 @@ Stores seller verification history and document references.
 | seller_id | BIGINT | FK, NOT NULL | Seller |
 | document_type | VARCHAR(80) | NOT NULL | Document type |
 | document_reference | TEXT | NOT NULL | Protected file reference |
-| verification_status | VARCHAR(30) | NOT NULL | Verification status |
-| reviewed_by_user_id | BIGINT | FK, NULL | Reviewing Admin |
-| review_notes | TEXT | NULL | Review comments |
-| submitted_at | TIMESTAMPTZ | DEFAULT NOW() | Submission time |
-| reviewed_at | TIMESTAMPTZ | NULL | Review time |
+| submission_id | BIGINT | FK, NOT NULL | Dossier submission (T-18; table to be added in the same schema change) |
 
 Rules:
 
 - Verification documents must be stored securely.
 - PostgreSQL stores protected references rather than public document URLs.
 - Only authorized personnel may access verification records.
-- Verification decisions must be recorded.
-- Seller verification status must remain consistent with seller profile status.
+- Verification decisions are recorded at dossier level on the T-18 submission;
+  this table stores document metadata only. Per-document status/reviewer fields
+  are removed per T-18 Decision 5. `seller_profiles` has no verification-status
+  column; submission status is the single source of truth.
 
 ---
 
@@ -2451,10 +2448,10 @@ All records below are illustrative examples.
 
 ## 22.2 Example Sellers
 
-| seller_id | user_id | shop_name | verification_status |
-|---|---|---|---|
-| 201 | 102 | Habesha Traditional Wear | verified |
-| 202 | 106 | Ethiopian Handmade Crafts | verified |
+| seller_id | user_id | shop_name |
+|---|---|---|
+| 201 | 102 | Habesha Traditional Wear |
+| 202 | 106 | Ethiopian Handmade Crafts |
 
 ## 22.3 Example Products
 
@@ -3113,7 +3110,7 @@ The following table provides a preliminary module-level mapping. Exact FR identi
 | Customer-seller chat | chat_conversations, chat_participants, chat_messages |
 | Chat moderation | chat_violation_events, chat_policy_warnings |
 | Product reviews | product_reviews |
-| Seller verification | seller_verification_records |
+| Seller verification | seller_verification_submissions, seller_verification_records |
 | Admin management | users, admin_profiles, user_permissions |
 | Super Admin governance | super_admin_profiles |
 | Owner governance | owner_profiles, owner_successors, owner_recovery_events |

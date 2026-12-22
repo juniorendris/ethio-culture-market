@@ -74,14 +74,13 @@ Authorization: Bearer <access-token>
     "shopName": "Meron Handmade",
     "shopDescription": "Traditional handmade marketplace items",
     "shopLogo": "sellers/42/logo.png",
-    "verificationStatus": "pending_review",
     "payoutStatus": "pending_setup"
   }
 }
 ```
 
-The exact verification-status values must come from T-02/T-03/T-18; the example
-does not add a new status to the ERD.
+The profile response has no verification-status field. Dossier status lives only
+in `seller_verification_submissions.status` (T-18); T-17 never reads or writes it.
 
 Email and phone may be omitted or may be read-only account metadata when an
 approved T-10/T-13 response projection supports it. T-17 must not return
@@ -109,8 +108,8 @@ password, password hash, OTP, reset-token, or dossier content.
 - `shopLogo` may be `null` or a protected object-storage reference.
 - `sellerType` is read-only and must not be supplied.
 - Unknown fields are rejected.
-- `sellerId`, `userId`, `verificationStatus`, `payoutStatus`, `role`,
-  `accountStatus`, `email`, and `phone` are not allowed fields.
+- `sellerId`, `userId`, `payoutStatus`, `role`, `accountStatus`, `email`, and
+  `phone` are not allowed fields.
 
 **Success response — `200 OK`:**
 
@@ -124,7 +123,6 @@ password, password hash, OTP, reset-token, or dossier content.
     "shopName": "Meron Cultural Crafts",
     "shopDescription": "Handcrafted Ethiopian gifts",
     "shopLogo": "sellers/42/logo-v2.png",
-    "verificationStatus": "pending_review",
     "payoutStatus": "pending_setup"
   }
 }
@@ -442,7 +440,6 @@ SELECT
   sp.shop_name,
   sp.shop_description,
   sp.shop_logo,
-  sp.verification_status,
   sp.payout_status
 FROM seller_profiles sp
 JOIN users u ON u.user_id = sp.user_id
@@ -483,12 +480,11 @@ RETURNING
   shop_name,
   shop_description,
   shop_logo,
-  verification_status,
   payout_status;
 ```
 
 Only a partial update should be written. The implementation must not write
-`verification_status`, `payout_status`, `user_id`, or `seller_id`.
+`payout_status`, `user_id`, or `seller_id`.
 
 ## 8. Complete Seller Profile Workflow
 
@@ -722,7 +718,8 @@ Relevant approved columns:
 - `phone_verified`
 
 T-17 reads only the authenticated user's identity and seller role through T-10/
-T-13. It must not update contact or verification fields.
+T-13. It must not update contact fields; dossier/verification status is owned
+by T-18.
 
 ### 10.3 `seller_profiles`
 
@@ -734,7 +731,6 @@ Approved columns:
 - `shop_name`
 - `shop_description`
 - `shop_logo`
-- `verification_status`
 - `payout_status`
 - `created_at`
 - `updated_at`
@@ -750,9 +746,11 @@ Immutable in T-17:
 
 - `seller_id`
 - `user_id`
-- `verification_status`
 - `payout_status`
 - `created_at`
+
+No `verification_status` column exists; dossier status is stored only on
+`seller_verification_submissions` (T-18).
 
 ### 10.4 `seller_addresses`
 
@@ -814,8 +812,8 @@ data.
 
 Profile validation:
 
-- Reject `sellerId`, `userId`, `role`, `accountStatus`, `verificationStatus`,
-  `payoutStatus`, `email`, and `phone`.
+- Reject `sellerId`, `userId`, `role`, `accountStatus`, `payoutStatus`,
+  `email`, and `phone`.
 - Trim `shopName`.
 - Require `shopName` to be no more than 150 Unicode code points if supplied.
 - Limit `shopDescription` to the approved ERD text type.
@@ -920,7 +918,8 @@ T-17 is complete when:
 - [ ] Shop name, description, and logo are validated.
 - [ ] Seller classification remains immutable through T-17.
 - [ ] Email and phone remain read-only.
-- [ ] Verification and payout status remain unchanged.
+- [ ] No verification-status field exists on the profile; `payout_status`
+  remains unchanged.
 - [ ] Address list/create/update/delete work only for the owner.
 - [ ] No more than one default address remains after create/update operations.
 - [ ] Default-address changes are transactional and concurrency-safe.
@@ -943,7 +942,7 @@ T-17 is complete when:
 | T-10 | Authenticated session and access-token identity |
 | T-13 | Seller role and ownership authorization |
 | T-18 | Seller dossier and verification status |
-| T-19 | Seller classification/moderation policy if classification changes need review |
+| T-19 | Seller application moderation (approval/rejection), not a classification-change policy |
 | T-20 | Product publishing restrictions |
 
 T-17 does not depend on T-18 or T-19 for basic read/write profile operations,

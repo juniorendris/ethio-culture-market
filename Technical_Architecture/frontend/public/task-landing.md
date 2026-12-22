@@ -1,9 +1,9 @@
-# T-08 — Public Landing Page
+# T-29 — Public Landing Page
 
 **Project:** Ethiopian Cultural Marketplace  
-**Task ID:** T-08  
+**Task ID:** T-29  
 **Task Name:** Public Landing Page  
-**Milestone:** 2 — Public Marketplace Interface  
+**Milestone:** 4 — Product Catalog and Category Management  
 **Version:** 1.2  
 **Status:** Planned — Design Proposal  
 **Priority:** High  
@@ -203,7 +203,7 @@ Suggested description:
 
 "Join the Ethiopian Cultural Marketplace and introduce your products to customers looking to discover Ethiopian culture."
 
-Provide a Seller Registration button linking to T-09.
+Provide a Seller Registration button linking to T-21 (Seller Registration Interface; `/register/seller`).
 
 ### 4.7 Footer
 
@@ -270,7 +270,7 @@ The backend must independently enforce these restrictions.
 
 ## 8. Frontend Structure
 
-Use the T-07 frontend foundation.
+Use the T-06 frontend project foundation.
 
 Suggested structure:
 
@@ -300,11 +300,11 @@ frontend/
         └── publicRoutes.jsx
 ```
 
-Adjust the structure as necessary to follow T-07 conventions.
+Adjust the structure as necessary to follow T-06 conventions.
 
 ## 9. API Integration
 
-Use the centralized Axios client and TanStack Query configuration from T-07.
+Use the centralized Axios client and TanStack Query configuration from T-06.
 
 Potential API data:
 
@@ -392,7 +392,7 @@ The landing page must:
 
 ## 14. Acceptance Criteria
 
-T-08 is complete when:
+T-29 is complete when:
 
 - [ ] Visitors can access the landing page without login.
 - [ ] Visitors can browse products without login.
@@ -416,17 +416,18 @@ T-08 is complete when:
 
 ### Primary Dependency
 
-- T-07 — Frontend Foundation.
+- T-06 — Frontend Project Foundation.
 
 ### Related Tasks
 
-- T-09 — Authentication Pages.
-- Product Catalog Frontend Task.
-- Product Details Frontend Task.
-- Shopping Cart Frontend Task.
-- Checkout Frontend Task.
-- Public Product API.
-- Product Categories Backend Functionality.
+- T-15 — Public and Authentication Pages.
+- T-30 — Public Product Catalog (search, filters, pagination).
+- T-31 — Product Detail Page.
+- T-43 — Shopping Cart Page.
+- T-44 — Checkout Process.
+- T-26 — Public Product Search (backend search/list).
+- T-27 — Product Detail API.
+- T-23 — Category Management (backend).
 
 These tasks can be integrated as their respective functionality becomes available.
 
@@ -455,4 +456,4 @@ These belong to their respective tasks.
 **Priority:** High  
 **Approval:** Pending Review and Approval.
 
-T-08 establishes the public landing page and public product discovery experience for the Ethiopian Cultural Marketplace. Product browsing and product details must remain available without authentication, while customer account-dependent actions such as adding to cart and checkout require Customer registration or login.
+T-29 establishes the public landing page and public product discovery experience for the Ethiopian Cultural Marketplace. Product browsing and product details must remain available without authentication, while customer account-dependent actions such as adding to cart and checkout require Customer registration or login.

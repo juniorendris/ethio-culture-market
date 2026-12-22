@@ -140,12 +140,12 @@ _Onboard individual and business sellers and restrict publishing until verificat
 - **Task Name:** Seller Application Moderation (`T-19`)
 
 - **Description:** Implement staff approval and rejection actions for seller applications with reasons, notifications and append-only audit history.
-- **Reference:** `/backend/seller/seller-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/seller/seller-moderation.md` (existing)
 
 - **Task Name:** Seller Publishing Restrictions (`T-20`)
 
 - **Description:** Enforce backend checks that only approved sellers can publish active products or videos and can mutate only their own shop and inventory.
-- **Reference:** `/backend/seller/publishing-restrictions.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/seller/publishing-restrictions.md` (existing)
 
 ### Frontend Tasks
 

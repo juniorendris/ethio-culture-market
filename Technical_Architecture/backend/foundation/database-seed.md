@@ -289,6 +289,40 @@ record and use an explicit compensating or superseding record rather than
 silently changing the historical row. Do not broaden immutability to ordinary
 mutable operational records without an ERD requirement.
 
+### 5.8 Seller verification (T-18) constraints
+
+- `seller_verification_submissions.status` uses a `CHECK` limited to exactly
+  `unsubmitted`, `submitted`, `under_review`, `approved`, `rejected`; status
+  transitions are not enforced by a row `CHECK` (they are transaction/workflow
+  rules with integration tests).
+- `seller_verification_submissions.seller_id` is not null and references an
+  existing seller; `submitted_at` is non-null only for non-`unsubmitted`
+  statuses; the primary key is unique by definition.
+- One **active** dossier submission per seller is allowed: a partial unique
+  index on `seller_id` for statuses `submitted` and `under_review`. Terminal
+  `approved`/`rejected` rows do not block history, so a rejected seller may
+  create a new submission and a rejected row is preserved.
+- `seller_verification_records.submission_id` is not null and references a
+  submission. There is **no** document-level `verification_status`,
+  `reviewed_by_user_id`, `review_notes`, or `reviewed_at` column; documents
+  carry only document metadata/ownership. An optional unique
+  `(submission_id, document_type)` applies only where the T-18 document catalog
+  requires a distinct type; it must not imply that one document covers multiple
+  types.
+- `seller_verification_upload_sessions` has a unique ID (primary key) and
+  `seller_id`; `expires_at` is later than `created_at`; `consumed_at` is
+  nullable. Single-use is enforced by a conditional/consuming update in one
+  transaction plus an integration test; the session is never reused or accepted
+  after expiry.
+- Cross-row rule: the upload session's seller and document type must match the
+  associated submission/document. This is a write-path guard or trigger with
+  an integration test, not an ordinary row `CHECK`.
+- `seller_profiles.verification_status` must be absent (removed). No T-03 seed,
+  constraint, or index may reference or recreate it. Any existing seed/constraint
+  referencing the old column must be removed or adjusted.
+- No `CHECK` is created for document status because documents have no status
+  field; adding one would contradict the approved dossier-level-only model.
+
 ## 6. Required Indexes
 
 T-03 must verify the following indexes from ERD query patterns. Reuse an
@@ -317,6 +351,9 @@ the same lookup. Do not create duplicate indexes.
 - One open appeal per seller-specific order, with open states
   `submitted`, `under_review`, and `awaiting_information`.
 - One active payout item per order.
+- At most one active dossier submission (`submitted`/`under_review`) per seller;
+  terminal `approved`/`rejected` rows remain preserved.
+- One upload session per session ID (primary key).
 - One active setting-edit delegation per setting and role.
 - One reservation per checkout item.
 - One review per order item.
@@ -349,6 +386,11 @@ Verify or add indexes for:
   user.
 - Held orders by seller/status and payout-window expiry.
 - Active sessions by user.
+- Seller verification submissions by seller and status (including active-status
+  lookup), by `(status, submitted_at DESC)` for the moderation queue,
+  `(status, decided_at DESC)` for terminal reporting, and
+  `(seller_id, decided_at DESC)` for latest-terminal seller eligibility checks;
+  upload sessions by seller and expiry time; verification records by submission.
 - Products by the ERD-defined full-text search expression and trigram
   product-name search.
 
@@ -540,6 +582,10 @@ T-03 is complete only when:
   currency, unique posting references, and immutability.
 - [ ] Settings history is append-only, effective-dated, correctly typed, and
   secret-free.
+- [ ] Seller verification enforces the five-value dossier status, one active
+  submission per seller, preserved rejected/approved history, no document-level
+  status/reviewer fields, single-use upload sessions with expiry, and absence
+  of `seller_profiles.verification_status`.
 - [ ] All approved role, permission-catalog, category, and setting seeds are
   repeatable and match Section 7 exactly.
 - [ ] No unspecified permission grants or unresolved business rules are
@@ -566,6 +612,11 @@ T-03 is complete only when:
 6. **RBAC design:** currently does not provide a complete role-to-permission
    grant matrix. T-03 seeds only the explicitly named permission catalog and
    does not invent grants.
+7. **T-18 Seller Verification Dossier:** defines the new verification tables,
+   the single dossier-level status, the removed profile status column, and the
+   single-use upload-session behavior. T-03 must document/verify those schema
+   and constraint requirements but must not implement T-18 application logic.
+   No T-18 migration or seed has been created or executed.
 
 T-02's Owner decision and deferred-requirement sections now match the latest
 ERD and T-03 decisions: appeal windows are per shipment, one open appeal is
