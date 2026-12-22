@@ -1,10 +1,12 @@
 # Task: Password Recovery
 
 **Project:** Ethiopian Cultural Marketplace  
-**Milestone:** 1 — Project Foundation & Authentication  
+**Milestone:** 2 — Authentication and User Management  
 **Task ID:** T-12  
-**Version:** 1.2  
-**Status:** Planned — Pending Implementation
+**Version:** 1.3  
+**Status:** Finalized Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-08/T-10/T-11
+**Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
+**Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
 ## 1. Objective
 
@@ -227,11 +229,14 @@ All three endpoints must return appropriate HTTP status codes.
 | Reset token storage | Hashed |
 | Reset token expiration | 10 minutes |
 | Token reuse | Not allowed |
-| Password hashing | bcrypt |
+| Password policy | 12-64 Unicode code points, maximum 72 UTF-8 bytes |
+| Password hashing | bcrypt cost 12 |
 | OTP logging | Never log original codes |
 | Rate limiting | Required |
 
-These are proposed defaults and should be configurable where practical.
+These are implementation defaults recorded in this specification. They must not
+be confused with approved system settings or environment-configurable password
+policy values.
 
 ## 5. Database Requirements
 
@@ -252,11 +257,11 @@ It already supports:
 
 Use `purpose = 'password_reset'` for password recovery.
 
-**Required schema decision:** The existing table does not define reset-token storage. Approve an extension containing fields such as:
-- `reset_token_hash`
-- `reset_token_expires_at`
-
-Alternatively, use another approved secure storage design. Never store raw OTPs or reset tokens.
+**Required schema dependency:** The existing table does not define reset-token
+storage. T-02 or a reviewed T-12 migration must add an approved secure
+reset-token design before implementation. It must contain only hashed reset
+tokens and an expiry/consumption representation; no raw OTP or reset token
+may be stored. Do not invent fields or change this design without ERD alignment.
 
 Update only `users.password_hash`. Do not change:
 - `role_id`
@@ -311,7 +316,15 @@ Follow the T-01 backend architecture and centralized error handling.
 12. Integrate the separate Owner recovery procedure.
 13. Return the correct HTTP status and response for each outcome.
 
-Email and SMS provider credentials must be stored securely in environment variables. Delivery failures must be handled without falsely reporting successful delivery.
+Email and SMS provider credentials must be stored securely in environment
+variables. Delivery failures must be handled without falsely reporting
+successful delivery.
+
+T-11 and T-12 should use the API process for direct delivery through approved
+email and SMS provider adapters. T-12 must not enqueue plaintext OTPs or
+reset tokens into pg-boss. The T-01 worker remains available for notification
+delivery and other background jobs, but no T-12 delivery payload may contain
+plaintext recovery credentials.
 
 ## 8. Owner Recovery Requirements
 
@@ -325,7 +338,8 @@ Email and SMS provider credentials must be stored securely in environment variab
 
 ## 9. Testing Requirements
 
-Test all three endpoints using Postman.
+Use Vitest for unit and integration tests and Supertest for HTTP endpoint
+tests. Postman may be used only for optional manual testing.
 
 | Test Scenario | Expected Result |
 |---|---|
@@ -376,13 +390,16 @@ Test all three endpoints using Postman.
 - [ ] All appropriate HTTP status codes are implemented.
 - [ ] Centralized error handling is used.
 - [ ] Shared database connection is used.
-- [ ] Postman tests pass.
-- [ ] T-01, T-08, T-10, and T-11 remain compatible.
+- [ ] Vitest and Supertest tests pass.
+- [ ] T-01, T-02, T-08, T-10, and T-11 remain compatible.
 
 ## 11. Dependencies
 
 **Previous tasks:**
 - T-01 — Project Backend Foundation
+- T-02 — Database Schema and Migrations
+- T-03 — Database Constraints and Seed Data
+- T-04 — Shared API Infrastructure
 - T-08 — Customer Registration
 - T-10 — User Login
 - T-11 — Account Verification
@@ -431,13 +448,14 @@ Create a Pull Request into `main`.
 
 **Task ID:** T-12  
 **Task Name:** Password Recovery  
-**Milestone:** 1 — Project Foundation & Authentication  
-**Version:** 1.2
+**Milestone:** 2 — Authentication and User Management  
+**Version:** 1.3
 
-- Planning Status: Prepared for review.
+- Planning Status: Finalized planning specification.
 - Implementation Status: Not started.
 - Testing Status: Not started.
-- Review Status: Pending.
-- Completion Status: Pending implementation, testing, review, and approval.
+- Dependency Status: Blocked until T-01 through T-04 and T-08, T-10, and T-11 are implemented and test-ready.
+- Schema Dependency: Reset-token hash and expiry storage must be approved and implemented before T-12 code.
+- Completion Status: Ready for implementation after dependencies and reset-token schema alignment.
 
 **Important:** T-12 allows existing users to recover forgotten passwords through verified contact methods. It must never create accounts, change roles, automatically verify contacts, or bypass the special Owner recovery procedure.

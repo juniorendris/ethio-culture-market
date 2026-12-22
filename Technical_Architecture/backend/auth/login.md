@@ -1,11 +1,11 @@
 # Task: User Login
 
 **Project:** Ethiopian Cultural Marketplace  
-**Milestone:** 1 — Project Foundation & Authentication  
+**Milestone:** 2 — Authentication and User Management  
 **Task ID:** T-10  
 **Task Name:** User Login  
-**Version:** 1.1  
-**Status:** Planned — Pending Implementation
+**Version:** 1.2  
+**Status:** Finalized Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-08/T-09
 
 ---
 
@@ -103,6 +103,18 @@ Rules:
 | 500 | Unexpected server error |
 
 Use the same general error message for unknown accounts and incorrect passwords.
+
+Example:
+
+```json
+{
+  "success": false,
+  "message": "Invalid email/phone or password."
+}
+```
+
+Do not disclose whether an account exists, whether the contact is verified,
+or which credential failed.
 
 ## 3. Backend File Structure
 
@@ -229,6 +241,38 @@ Final endpoint:
 
 `POST /api/auth/login`
 
+### Step 7: Login Rate Limiting
+
+Use the T-01 approved limits:
+
+| Principal | Limit |
+|---|---|
+| Regular users | 10 attempts per minute |
+| Admin | 5 attempts per minute |
+| Super Admin | 5 attempts per minute |
+
+The general API limit remains 100 requests per minute and must not replace
+the authentication-specific limits.
+
+Key login attempts by account identifier plus verified client IP. Never key
+only by IP because shared carrier addresses must not unfairly block many users.
+Derive the client IP only from T-01 trusted proxy configuration.
+
+The response must use HTTP `429` and the T-04 safe error shape. Invalid
+requests count toward the applicable login limit according to a documented
+middleware order.
+
+### Step 8: Refresh and Logout
+
+When a refresh endpoint is implemented through T-10, it must rotate opaque
+refresh tokens and store only their SHA-256 hashes. Reuse of an already-used
+token must revoke the session family.
+
+Logout must revoke the authenticated session and must not expose whether an
+opaque refresh token was known. Existing `users.token_version` and
+`sessions.revoked_at` behavior must remain consistent with account suspension
+and role changes implemented in later tasks.
+
 ## 5. Authentication Rules
 
 1. Users can log in using their registered email or phone.
@@ -281,7 +325,8 @@ Create a Pull Request into `main`.
 
 ## 8. Testing Requirements
 
-Test using Postman:
+Use Vitest for unit and integration tests and Supertest for HTTP endpoint
+tests. Postman may be used only for optional manual testing.
 
 | Test | Expected Result |
 |---|---|
@@ -300,6 +345,12 @@ Test using Postman:
 | Password hash in response | Must not appear |
 | JWT role | Must match database role |
 | JWT expiration | Must be configured |
+| Regular-user login threshold exceeded | HTTP 429 |
+| Admin login threshold exceeded | HTTP 429 |
+| Super Admin login threshold exceeded | HTTP 429 |
+| Login identifier plus shared IP | Distinct users are not blocked only because they share an IP |
+| Refresh-token reuse | Session family is revoked |
+| Logout | Session is revoked and tokens are no longer usable |
 
 ## 9. Acceptance Criteria
 
@@ -317,7 +368,10 @@ Test using Postman:
 - [ ] Shared database connection pool is used.
 - [ ] SQL queries are parameterized.
 - [ ] Centralized error handling works.
-- [ ] Postman tests pass.
+- [ ] Vitest and Supertest tests pass.
+- [ ] Login rate limits use account identifier plus verified client IP.
+- [ ] Refresh-token rotation and reuse revocation are enforced.
+- [ ] Logout revokes the session safely.
 - [ ] Implementation follows T-01 architecture and T-08/T-09 registration rules.
 
 ## 10. Dependencies
@@ -327,7 +381,11 @@ Test using Postman:
 | Task ID | Task Name |
 |---|---|
 | T-01 | Project Backend Foundation |
+| T-02 | Database Schema and Migrations |
+| T-03 | Database Constraints and Seed Data |
+| T-04 | Shared API Infrastructure |
 | T-08 | Customer Registration |
+| T-09 | Seller Registration |
 
 **Related tasks:**
 
@@ -353,13 +411,13 @@ These features belong to their respective tasks.
 
 **Task ID:** T-10  
 **Task Name:** User Login  
-**Version:** 1.1
+**Version:** 1.2
 
-- Planning Status: Prepared.
+- Planning Status: Finalized planning specification.
 - Implementation Status: Not started.
 - Testing Status: Not started.
-- Review Status: Pending.
-- Completion Status: Pending approval.
+- Dependency Status: Blocked until T-01 through T-04 and T-08/T-09 are implemented and test-ready.
+- Completion Status: Ready for implementation after dependencies.
 
 ---
 

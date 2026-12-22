@@ -1,9 +1,11 @@
 # T-13: Role and Permission Enforcement (RBAC)
 
 **Project:** Ethiopian Cultural Marketplace  
+**Milestone:** 2 — Authentication and User Management  
 **Task ID:** T-13  
-**Version:** 1.2  
-**Status:** Planned — Pending Implementation  
+**Task Name:** Role and Permission Enforcement  
+**Version:** 1.3  
+**Status:** Finalized Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-10  
 **Priority:** Critical  
 **Related Documents:** Proposed SRS Version 1.4 (pending final Owner approval), complementary Project Scope Version 1.1 (pending final Owner approval), Database Design Document Version 1.4 (review draft), T-10 User Login
 
@@ -15,13 +17,18 @@ Implement a centralized, secure, backend Role-Based Access Control (RBAC) system
 
 The system must ensure that users can access only the features, resources, and administrative operations permitted by their assigned roles and permissions.
 
-The RBAC system must support five roles:
+The RBAC system must support exactly these five database role names:
 
-- Customer
-- Seller
-- Admin
-- Super Admin
-- Owner
+- `customer`
+- `seller`
+- `admin`
+- `super_admin`
+- `owner`
+
+Display labels may be human-readable, but role middleware and database checks
+must use these exact seeded names. T-03 does not seed a role-to-permission grant
+matrix, so permission access remains default-deny until an approved grant
+matrix or protected runtime assignment is defined.
 
 Authorization must be enforced on the backend. Frontend route protection may improve the user experience but must never replace backend authorization.
 
@@ -173,17 +180,19 @@ The system must enforce exactly one active Owner at a time.
 
 **Important authorization rules:**
 
-1. Super Admin inherits Admin permissions and has additional Super Admin permissions.
-2. Admin permissions must be individually assigned and checked by the backend.
-3. Admin permission assignments must never grant Super Admin or Owner governance authority.
-4. Owner governance operations must use dedicated server-side authorization checks.
-5. Owner read-only access to marketplace records must not grant ordinary operational write permissions.
-6. Owner emergency override must be limited to protected Admin account and permission operations.
-7. Only the Owner can manage Super Admin accounts and Owner succession.
-8. Super Admin cannot manage another Super Admin or modify the Owner.
-9. Exactly one active Owner must exist.
-10. No public registration or ordinary permission assignment can create an Owner or Super Admin account.
-11. Only the Owner grants or revokes role access to individual settings. Backend writes must verify an active `system_setting_role_permissions` record for delegated roles; general Admin permissions do not implicitly grant setting access.
+1. T-03 seeds permission definitions but no role-to-permission grants.
+2. Super Admin inheritance from Admin permissions is not approved as a seed
+   grant and must not be assumed until an approved role-grant matrix exists.
+3. Admin permissions must be individually assigned and checked by the backend.
+4. Admin permission assignments must never grant Super Admin or Owner governance authority.
+5. Owner governance operations must use dedicated server-side authorization checks.
+6. Owner read-only access to marketplace records must not grant ordinary operational write permissions.
+7. Owner emergency override must be limited to protected Admin account and permission operations.
+8. Only the Owner can manage Super Admin accounts and Owner succession.
+9. Super Admin cannot manage another Super Admin or modify the Owner.
+10. Exactly one active Owner must exist.
+11. No public registration or ordinary permission assignment can create an Owner or Super Admin account.
+12. Only the Owner grants or revokes role access to individual settings. Backend writes must verify an active `system_setting_role_permissions` record for delegated roles; general Admin permissions do not implicitly grant setting access.
 
 ## 5. Permission Management
 
@@ -396,7 +405,7 @@ Protected routes must use authentication middleware followed by the appropriate 
 router.get(
   "/my-orders",
   authenticate,
-  authorizeRoles("Customer"),
+  authorizeRoles("customer"),
   orderController.getMyOrders
 );
 ```
@@ -407,7 +416,7 @@ router.get(
 router.put(
   "/my-products/:productId",
   authenticate,
-  authorizeRoles("Seller"),
+  authorizeRoles("seller"),
   productController.updateOwnProduct
 );
 ```
@@ -431,7 +440,7 @@ router.post(
 router.post(
   "/super-admin/admins",
   authenticate,
-  authorizeRoles("Super Admin"),
+  authorizeRoles("super_admin"),
   adminController.createAdmin
 );
 ```
@@ -442,7 +451,7 @@ router.post(
 router.post(
   "/owner/super-admins",
   authenticate,
-  authorizeRoles("Owner"),
+  authorizeRoles("owner"),
   ownerController.createSuperAdmin
 );
 ```
@@ -533,7 +542,7 @@ Responses must not expose password hashes, internal security configuration, or s
 
 ### 14.5 Super Admin Tests
 
-- Super Admin inherits Admin permissions.
+- Super Admin inherits no permission grant unless an approved runtime grant or future grant matrix explicitly provides it.
 - Super Admin can create and manage Admin accounts.
 - Super Admin can assign and revoke Admin permissions.
 - Super Admin can manage marketplace operations.
@@ -579,7 +588,7 @@ This task is complete when:
 - Backend authentication and authorization middleware work correctly.
 - Current database roles and permissions determine access.
 - Admin permissions are individually enforced.
-- Super Admin inherits Admin permissions and has the additional defined authority.
+- Super Admin has only the authority granted by protected role/permission assignments and the approved dedicated Super Admin workflow.
 - Super Admin cannot manage another Super Admin or the Owner.
 - Only the Owner can manage Super Admin accounts and Owner succession.
 - Owner operational marketplace access is read-only.
@@ -605,7 +614,12 @@ This task is complete when:
 
 **Task ID:** T-13  
 **Task Name:** Role and Permission Enforcement  
-**Status:** Planned — Pending Implementation
+**Status:** Finalized Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-10
+
+**Planning Status:** Finalized planning specification.
+**Implementation Status:** Not started.
+**Testing Status:** Not run.
+**Dependency Status:** Blocked until T-01 through T-04 and T-10 are implemented and test-ready.
 
 **Priority:** Critical
 

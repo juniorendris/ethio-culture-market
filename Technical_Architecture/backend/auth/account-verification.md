@@ -1,11 +1,11 @@
 # Task: Account Verification
 
 **Project:** Ethiopian Cultural Marketplace  
-**Milestone:** 1 — Project Foundation & Authentication  
+**Milestone:** 2 — Authentication and User Management  
 **Task ID:** T-11  
 **Task Name:** Account Verification  
-**Version:** 1.1  
-**Status:** Planned — Pending Implementation
+**Version:** 1.2  
+**Status:** Finalized Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-08/T-10
 
 ---
 
@@ -248,7 +248,10 @@ The service must:
 | Logging | Never log original OTP |
 | Rate limiting | Required |
 
-These are proposed project defaults and should be configurable where practical.
+These are implementation defaults recorded in this specification. They must not
+be confused with an Owner-approved system setting; verification-code limits
+remain an application security policy unless a later approved setting is
+introduced.
 
 ### Step 6: Database Requirements
 
@@ -259,17 +262,20 @@ Use the existing `users` table verification fields:
 
 Both default to `FALSE` for newly registered accounts.
 
-Create a separate table named `account_verification_codes`.
+Use the T-02 `verification_codes` table from the ERD; do not create a duplicate
+`account_verification_codes` table.
 
 | Column | Purpose |
 |---|---|
-| `id` | Primary key |
+| `verification_id` | Primary key |
 | `user_id` | References `users.user_id` |
-| `contact_type` | Email or phone |
-| `contact_value` | Contact being verified |
+| `purpose` | One of `email_verification` or `phone_verification` for T-11 |
+| `delivery_method` | `email` or `SMS` |
+| `destination` | Contact being verified |
 | `code_hash` | Hashed OTP |
 | `expires_at` | Expiration timestamp |
 | `attempt_count` | Failed attempts |
+| `verified_at` | Successful verification timestamp |
 | `used_at` | Successful usage timestamp |
 | `created_at` | Record creation timestamp |
 
@@ -367,6 +373,9 @@ Create a Pull Request into `main`.
 
 ## 8. Testing Requirements
 
+Use Vitest for unit and integration tests and Supertest for HTTP endpoint
+tests. Postman may be used only for optional manual testing.
+
 | Test | Expected Result |
 |---|---|
 | Request email verification | Request accepted |
@@ -405,8 +414,8 @@ Create a Pull Request into `main`.
 - [ ] Shared PostgreSQL connection pool is used.
 - [ ] SQL queries are parameterized.
 - [ ] Centralized error handling works.
-- [ ] Postman tests pass.
-- [ ] Implementation follows T-01 architecture and T-08/T-10 requirements.
+- [ ] Vitest and Supertest tests pass.
+- [ ] Implementation follows T-01 architecture and T-02/T-08/T-10 requirements.
 
 ## 10. Dependencies
 
@@ -415,7 +424,11 @@ Create a Pull Request into `main`.
 | Task ID | Task Name |
 |---|---|
 | T-01 | Project Backend Foundation |
+| T-02 | Database Schema and Migrations |
+| T-03 | Database Constraints and Seed Data |
+| T-04 | Shared API Infrastructure |
 | T-08 | Customer Registration |
+| T-09 | Seller Registration |
 | T-10 | User Login |
 
 **Related tasks:**
@@ -450,13 +463,13 @@ These features belong to their respective tasks.
 
 **Task ID:** T-11  
 **Task Name:** Account Verification  
-**Version:** 1.1
+**Version:** 1.2
 
-- Planning Status: Prepared.
+- Planning Status: Finalized planning specification.
 - Implementation Status: Not started.
 - Testing Status: Not started.
-- Review Status: Pending.
-- Completion Status: Pending implementation, testing, review and approval.
+- Dependency Status: Blocked until T-01 through T-04, T-08, T-09, and T-10 are implemented and test-ready.
+- Completion Status: Ready for implementation after dependencies.
 
 ---
 

@@ -105,7 +105,7 @@ _Deliver secure registration, login, verification, recovery and role-based acces
 - **Task Name:** Privileged Authentication Security (`T-14`)
 
 - **Description:** Implement separate privileged login, inactive-account handling, step-up authentication and re-authentication for sensitive Owner and Super Admin operations.
-- **Reference:** `/backend/auth/privileged-authentication.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/auth/privileged-authentication.md` (existing)
 
 ### Frontend Tasks
 
@@ -117,7 +117,7 @@ _Deliver secure registration, login, verification, recovery and role-based acces
 - **Task Name:** Authentication State Integration (`T-16`)
 
 - **Description:** Integrate authenticated role and permission data, protected navigation, session expiration, logout and return-to-page behavior without treating frontend guards as authorization.
-- **Reference:** `/frontend/auth/authentication-state.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/auth/authentication-state.md` (existing)
 
 ---
 
@@ -130,7 +130,7 @@ _Onboard individual and business sellers and restrict publishing until verificat
 - **Task Name:** Seller Profile Management (`T-17`)
 
 - **Description:** Implement owner-scoped seller shop, address, contact, classification and business-profile CRUD with immutable user isolation.
-- **Reference:** `/backend/seller/seller-profile.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/seller/seller-profile.md` (existing)
 
 - **Task Name:** Seller Verification Dossier (`T-18`)
 

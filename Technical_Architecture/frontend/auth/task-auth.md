@@ -1,10 +1,14 @@
-# T-15: Public and Authentication Pages
+# Public and Authentication Pages — T-15
 
 **Task Name:** Public and Authentication Pages  
+**Project:** Ethiopian Cultural Marketplace  
+**Milestone:** 2 — Authentication and User Management  
 **Task ID:** T-15  
-**Version:** 1.2  
-**Status:** Planned — Design and Implementation Task  
-**Reference:** `/frontend/auth/task-auth.md`
+**Version:** 1.3  
+**Status:** Finalized Planning Specification — Ready for Implementation After T-06/T-07 and Backend Authentication Tasks  
+**Reference:** `/Technical_Architecture/frontend/auth/task-auth.md`
+**Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
+**Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
 ## 1. Description
 
@@ -177,6 +181,13 @@ Suggested feature-based structure:
 ```text
 frontend/
 └── src/
+    ├── libs/
+    │   ├── axios.js
+    │   └── queryClient.js
+    ├── api/
+    │   └── auth.api.js
+    ├── hooks/
+    │   └── useAuth.js
     ├── features/
     │   └── auth/                
     │       ├── components/
@@ -194,25 +205,30 @@ frontend/
     │       │   ├── VerifyAccountPage.jsx
     │       │   ├── ForgotPasswordPage.jsx
     │       │   └── ResetPasswordPage.jsx
-    │       ├── services/
-    │       │   └── authService.js
-    │       └── hooks/
-    │           └── useAuth.js
     └── ...
 ```
 
-This structure is a proposal and may be adapted to the existing T-07 frontend foundation.
+The structure must follow the T-06 shared architecture:
+
+- `src/libs/axios.js` owns the shared Axios instance.
+- `src/api/auth.api.js` owns authentication HTTP endpoint functions and reuses
+  the shared Axios instance.
+- `src/hooks/useAuth.js` owns reusable authentication server-state behavior
+  and calls `src/api/auth.api.js`.
+- Feature components and pages remain in `src/features/auth/`.
+- Presentation components must not make direct HTTP requests.
 
 ## 6. API Integration
 
-Use the centralized Axios instance and API service conventions established in T-07.
+Use the centralized Axios instance and API-hook conventions established in
+T-06 and T-07.
 
 Connect the interfaces to the backend authentication endpoints implemented in the corresponding backend tasks.
 
 Expected backend operations include:
 
 - Customer registration — T-08
-- Seller registration — seller registration backend task
+- Seller registration — T-09
 - User login — T-10
 - Account verification — T-11
 - Password recovery and reset — T-12
@@ -256,13 +272,15 @@ Expected backend operations include:
 
 | Task | Dependency |
 |---|---|
-| T-07 | Frontend foundation, routing, styling, and API configuration |
+| T-06 | Frontend foundation, routing, environment, and library setup |
+| T-07 | Shared layouts, controls, loading/error states, and navigation |
 | T-08 | Customer registration API |
 | T-09 | Seller registration API |
 | T-10 | Login API |
 | T-11 | Verification API |
 | T-12 | Password recovery and reset APIs |
 | T-13 | Role and permission enforcement |
+| T-14 | Privileged login and re-authentication |
 | T-77 | Owner recovery and succession process |
 
 Frontend page development can begin using approved API contracts and mock responses, but final integration depends on the corresponding backend endpoints.
@@ -301,7 +319,15 @@ Frontend page development can begin using approved API contracts and mock respon
 
 These functions are handled by their corresponding backend and frontend tasks.
 
-## 12. Expected Deliverables
+## 12. Completion Status
+
+**Planning Status:** Finalized planning specification.  
+**Implementation Status:** Not implemented.  
+**Testing Status:** Not run.  
+**Dependency Status:** Blocked until T-06 and T-07 are test-ready and the
+corresponding T-08 through T-14 backend contracts are implemented.
+
+## 13. Expected Deliverables
 
 - Customer registration interface.
 - Seller registration interface.
@@ -314,9 +340,3 @@ These functions are handled by their corresponding backend and frontend tasks.
 - Form validation and error handling.
 - Responsive authentication layouts.
 - Authentication frontend tests.
-
-## 13. Final Status
-
-**Status:** Planned — Design and Implementation Task
-
-**Completion condition:** All authentication interfaces must be implemented, integrated with the corresponding backend APIs, tested, and verified against the project's authentication and role-based access requirements.
