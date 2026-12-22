@@ -80,7 +80,7 @@ _Deliver secure registration, login, verification, recovery and role-based acces
 - **Task Name:** Seller Registration (`T-09`)
 
 - **Description:** Implement `POST /api/auth/register/seller` for unified SELLER accounts with individual or business classification and verification dossier metadata.
-- **Reference:** `/backend/auth/seller-register.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/auth/seller-register.md` (existing)
 
 - **Task Name:** User Login (`T-10`)
 

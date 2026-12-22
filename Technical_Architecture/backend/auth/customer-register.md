@@ -1,11 +1,11 @@
 # Task: Customer Registration
 
 **Project:** Ethiopian Cultural Marketplace  
-**Milestone:** 1 — Project Foundation & Authentication  
+**Milestone:** 2 — Authentication and User Management  
 **Task ID:** T-08  
 **Task Name:** Customer Registration  
-**Version:** 1.3
-**Status:** Finalized Planning Specification — Ready for Implementation Review
+**Version:** 1.4  
+**Status:** Finalized Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04
 
 ---
 
@@ -657,10 +657,16 @@ normalization, duplicate races, transaction rollback, rate limiting and sanitize
 | Task ID | Task Name |
 |---|---|
 | T-01 | Project Backend Foundation |
+| T-02 | Database Schema and Migrations |
+| T-03 | Database Constraints and Seed Data |
+| T-04 | Shared API Infrastructure |
 
 **Implementation prerequisites:**
 
 - T-01 configuration, shared PostgreSQL pool, centralized error handling, Vitest and Supertest are available.
+- T-02 defines the account, role, profile, and unique-constraint structures.
+- T-03 provides and verifies the `customer` role seed and database integrity rules.
+- T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
 - The database migration defining `users`, `customer_profiles`, `roles`, the customer role seed, and stable email/phone unique-constraint names has been applied.
 - The registration-specific rate limit remains a recommendation until approved; implementation must record the chosen limit and reasoning.
 
@@ -695,14 +701,14 @@ These features will be implemented in their respective tasks.
 
 **Task ID:** T-08  
 **Task Name:** Customer Registration  
-**Milestone:** 1 — Project Foundation & Authentication  
-**Version:** 1.3
+**Milestone:** 2 — Authentication and User Management  
+**Version:** 1.4  
 
-**Planning Status:** Approved decisions incorporated.  
+**Planning Status:** Finalized planning specification.  
 **Implementation Status:** Not started.  
 **Testing Status:** Not started.  
-**Review Status:** Pending.  
-**Completion Status:** Ready for implementation review; the recommended registration-specific rate limit remains unapproved.
+**Dependency Status:** Blocked until T-01, T-02, T-03, and T-04 are implemented and test-ready.  
+**Completion Status:** Ready for implementation after dependencies and the registration-rate-limit approval status are resolved. The recommended 5 requests per 15 minutes remains unapproved and must not be treated as an Owner-approved limit.
 
 ---
 
