@@ -135,7 +135,7 @@ _Onboard individual and business sellers and restrict publishing until verificat
 - **Task Name:** Seller Verification Dossier (`T-18`)
 
 - **Description:** Implement document and verification-dossier upload, status tracking, submission, reapplication and secure private-file access.
-- **Reference:** `/backend/seller/seller-verification.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/seller/seller-verification.md` (existing)
 
 - **Task Name:** Seller Application Moderation (`T-19`)
 
