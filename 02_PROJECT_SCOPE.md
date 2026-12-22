@@ -1,8 +1,8 @@
 # 02 — PROJECT SCOPE
 
 **Project Name:** Ethiopian Cultural Marketplace  
-**Document:** Project Scope (Final Release)  
-**Version:** 1.1 – Final Project Specification  
+**Document:** Proposed Project Scope (v1.0 Release)  
+**Version:** 1.1 – Proposed Scope  
 **Status:** Pending Final Review and Approval  
 **Prepared By:** Development Team  
 
@@ -12,7 +12,7 @@
 
 The **Ethiopian Cultural Marketplace** is a production-ready, multi-vendor e-commerce platform designed to connect customers with individual and business sellers of authentic Ethiopian cultural products.
 
-This document defines the **complete Final Project scope (v1.0)**—not an MVP. All core commerce, storefront, multi-seller checkout, in-platform moderated chat, short-form product video discovery, seller operations, Telebirr payment verification, escrow/payout release rules, dispute/appeal workflows, delivery tracking, review moderation, role-based access control (RBAC), and governance capabilities are included in this release.
+This document defines the proposed complete project scope (v1.0)—not an MVP. Project Scope Version 1.1 complements proposed SRS Version 1.4; both remain pending final Owner review and approval.
 
 The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB)** as its default display currency, and provides dedicated operational and governance interfaces for five distinct actors.
 
@@ -24,7 +24,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 2. Support onboarding, verification, and shop management for both individual and business sellers.
 3. Provide full product discovery—including a short-form vertical video feed—search, filtering, cart, multi-seller single-transaction checkout, and order lifecycle management.
 4. Enable safe in-platform customer-to-seller messaging with anti-circumvention filtering (no phone numbers, external contact details, or restricted media sharing), automated warnings, and staff alerts.
-5. Protect both buyers and sellers with a **24-hour post-delivery appeal window** and escrow-based payout release.
+5. Protect both buyers and sellers with a **24-hour appeal window after customer-confirmed delivery** and escrow-based payout release.
 6. Implement strict backend-enforced RBAC across five actors with immutable audit logging.
 7. Support verified Telebirr payment workflows with idempotency and state-machine enforcement.
 8. Separate governance authority (Owner), operational administration (Super Admin), and permission-scoped daily operations (Admin).
@@ -39,7 +39,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 - Browse, search, and filter products by category, price, availability, and seller; watch seller-posted short product videos.
 - Chat with sellers strictly within the platform under automated contact-sharing restrictions.
 - Manage shopping carts and complete multi-seller checkouts in a single transaction.
-- Track orders and delivery confirmation; submit an **appeal/dispute within 24 hours** of confirmed delivery if an issue occurs.
+- Track orders and each shipment; submit an **appeal/dispute within the applicable 24-hour window** after customer-confirmed delivery if an issue occurs.
 - Submit verified product reviews and ratings for eligible purchases.
 
 ### 3.2 Seller (Individual & Business)
@@ -47,7 +47,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 - Create and manage shop profiles, product listings, images, **short-form product videos**, pricing, and inventory.
 - Communicate with customers via the moderated in-platform chat.
 - Fulfill assigned orders while strictly isolated from other sellers' data.
-- Receive payout release **only after delivery is confirmed and the 24-hour customer appeal window passes without an active dispute** (or after Admin/Super Admin resolves the appeal in the seller's favor).
+- Receive payout only after applicable delivery confirmation and appeal-window requirements are met, with no open appeal; split-shipment payout aggregation remains pending confirmation.
 
 ### 3.3 Administrator (Admin)
 - Execute daily marketplace tasks strictly within permissions assigned by the Super Admin:
@@ -73,13 +73,14 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 
 ---
 
-## 4. In-Scope Features (Final Project v1.0)
+## 4. In-Scope Features (Proposed v1.0 Release)
 
 ### 4.1 Authentication, Security & RBAC
 - Registration, login, logout, password recovery, account verification, and privileged recovery workflows.
 - Backend-enforced RBAC and permission checks on every protected route.
 - Revocable sessions: short-lived access tokens with rotating refresh tokens, so suspension or role changes take effect immediately.
 - Append-only audit logging for privileged actions (role changes, permission updates, approvals, overrides, appeal rulings, payout releases, succession).
+- Effective-dated setting registry and append-only history; the Owner decides which roles may edit each setting and the backend enforces access. Never store secrets in setting tables.
 
 ### 4.2 Seller Onboarding & Shop Management
 - Individual and business seller applications, document/verification status tracking, approval/rejection workflows, and status-based access controls.
@@ -110,37 +111,41 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
   - Supports checking out **multiple products from different sellers in one transaction**, creating **seller-specific child orders grouped under a single customer checkout record**.
   - **All-or-nothing validation:** Halts checkout and prompts cart adjustment if any item in the cart has insufficient stock.
   - **Stock reservation:** Stock is reserved atomically for a limited time (default 15 minutes); a customer may hold at most 3 unpaid checkouts.
+- **Split Shipments and Delivery Fees:** A customer order may contain multiple shipments, including separate shipments for products from different sellers. Each shipment has independent status, tracking, customer delivery confirmation, and fee calculation. The approved initial fee rule sums the fees of all items in the shipment; free-delivery items contribute zero. The Owner can change the versioned fee-calculation rule, including shipment-, item-, or quantity-based modes. Record the applied rule and calculated fee and lock shipment contents and fees before payment. Alternate mode formulas remain unresolved.
+- **Commission Snapshot:** Initial proposed rate is 5%, configurable by the Owner. Commission is calculated per order item from discounted merchandise amount, excluding tax and delivery; snapshot rate and calculated amount and round half-away-from-zero to two decimals. Rate changes do not affect existing orders.
+- **Refunds:** Reverse commission proportionally when merchandise is refunded, capped at the original item commission. Refund a shipment delivery fee only when no item in that shipment has been delivered.
 - Order history and controlled status transitions for customers, sellers, and authorized staff.
 
 ### 4.6 Post-Delivery 24-Hour Appeal Window & Escrow Payout Release
-- **Delivery Confirmation:** Records when an order is delivered (e.g., via delivery OTP/confirmation timestamp). The OTP is issued to the customer; the seller cannot confirm delivery alone.
-- **24-Hour Appeal Window:** Immediately after confirmed delivery, the order enters a **24-hour buyer inspection and appeal window** (`appeal_window_expires_at = delivered_at + 24 hours`).
+- **Delivery Confirmation:** Each shipment is confirmed manually by customer OTP or in-app confirmation. The seller cannot confirm delivery alone, and no automatic confirmation is permitted.
+- **24-Hour Appeal Window:** The clock starts when the customer confirms the shipment; the initial window is 24 hours and is registered as a system setting and snapshotted for the order. The current proposal applies a separate window to each shipment; confirm this granularity and the aggregate payout gate before implementation.
 - **Customer Appeals / Disputes:**
-  - Within those 24 hours, the customer may submit an **appeal** (e.g., wrong item, damaged item, missing item, counterfeit/quality mismatch) with description and supporting evidence.
-  - Submitting an appeal automatically **freezes seller payout** for that order and routes the case to authorized Admins/Super Admins for resolution (`resolved_refund`, `resolved_partial_refund`, or `resolved_release_to_seller`).
+  - Within the applicable window, the customer may submit an **appeal** (e.g., wrong item, damaged item, missing item, counterfeit/quality mismatch) with description and supporting evidence, identifying the affected shipment, order item(s), or both.
+  - Submitting an appeal automatically **freezes the affected payout funds** and routes the case to authorized Admins/Super Admins for resolution (appeal status `resolved`, with resolution type `refund`, `partial_refund`, or `release_to_seller`).
 - **Delayed Seller Payout Rule:**
   - Funds collected at checkout are held by the platform during fulfillment and the 24-hour appeal window.
-  - The seller becomes **eligible for payout only after** `NOW() >= delivered_at + 24 hours` **AND** no open appeal exists on that order (or an appeal is resolved in the seller's favor).
+  - Payout is blocked while a relevant shipment is undelivered, its appeal window is open, or an applicable appeal is unresolved. The order-level release rule for split shipments remains pending confirmation.
 
 ### 4.7 Role Dashboards
 - **Seller Dashboard:** Shop, products, short videos, inventory, incoming orders, moderated chat inbox, appeal notifications, and **pending vs. released payout status**.
 - **Admin Dashboard:** Permission-gated user/seller reviews, catalog/video moderation, orders, **chat policy-violation alerts**, and **customer appeal/dispute resolution queue**.
 - **Super Admin Dashboard:** Admin and permission management, operational oversight, audit logs, appeals/chat escalations, and delegated settings.
-- **Owner Dashboard:** KPIs, revenue and escrow/payout summaries, business reports, Super Admin and succession controls, audit review, and read-only operational views.
+- **Owner Dashboard:** KPIs, revenue and escrow/payout summaries, business reports, Super Admin and succession controls, audit review, read-only operational views, and configurable system settings with per-setting role delegation.
 
 ### 4.8 Reviews & Ratings
 - Purchase-verified reviews and ratings.
 - Moderation by authorized Admins/Super Admins; read-only visibility for Owner.
 
 ### 4.9 Payment Processing (Telebirr)
-- Telebirr integration with server-side payment verification, idempotency protection, and explicit payment states (`PENDING`, `PAID`, `FAILED`, `REFUNDED`).
+- Telebirr integration with server-side payment verification, idempotency protection, and explicit states (`initiated`, `pending`, `successful`, `failed`, `expired`, `partially_refunded`, `refunded`); `successful` means provider-verified paid.
 - Prevention of client-side or spoofed payment confirmations.
 - Separation of **customer payment receipt** from **seller payout eligibility/disbursement**.
 - Raw callback storage, scheduled reconciliation of unsettled payments, and a defined rule for payments that arrive after the stock reservation expired.
-- All money movements are recorded in a balanced, immutable double-entry ledger; seller payouts are linked to the orders they pay.
+- Do not settle an underpaid checkout. If a verified payment exceeds the agreed total, preserve the original order, checkout, and payment amounts. The customer may request a refund of the excess; an Admin reviews and processes it, and the financial ledger records it.
+- All money movements are recorded in a balanced, immutable double-entry ledger; `escrow_transactions.journal_reference` groups related entries. Do not create a separate journal-header table.
 
 ### 4.10 Delivery & Fulfillment Management
-- Delivery address selection/creation at checkout, fulfillment mode assignment (seller-managed, platform-coordinated, or partner courier), delivery confirmation OTP/proof, and shipment status tracking.
+- Delivery address selection/creation at checkout, fulfillment mode assignment (seller-managed, platform-coordinated, or partner courier), multiple separately tracked shipments, customer OTP or in-app confirmation, and per-shipment delivery-fee calculation. Do not automatically confirm delivery after a fixed period.
 
 ### 4.11 Quality, Documentation & Handoff Deliverables
 - Responsive web UI (desktop, tablet, and mobile browsers).
@@ -149,7 +154,7 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 
 ---
 
-## 5. Deferred to Post-Launch Roadmap (Outside v1.0 Final Scope)
+## 5. Deferred to Post-Launch Roadmap (Outside Proposed v1.0 Scope)
 
 These items are intentionally **deferred** beyond v1.0 so the final project remains verifiable and deliverable:
 
@@ -174,19 +179,27 @@ These items are intentionally **deferred** beyond v1.0 so the final project rema
 1. Authentication is required for protected account actions, chat, appeals, and all order placement.
 2. Only verified/approved sellers may publish active product listings or short-form videos; sellers may only mutate their own shop, catalog, videos, and fulfillment records.
 3. Prices must be greater than zero; stock quantities cannot be negative; checkout enforces stock ceilings atomically across all sellers in a single transaction.
-4. One customer checkout may span multiple sellers and produces **one seller-specific order per seller** under a shared checkout group; order line items preserve historical prices and delivery fees.
+4. One customer order is a parent checkout that may span multiple sellers and shipments; it produces **one seller-specific order per seller**, with one or more shipments per seller order. Order items and shipments preserve historical price, discounted amount, delivery rule/fee, commission, and applicable setting-version snapshots.
 5. In-platform chat strictly prohibits exchanging phone numbers, external contact details, or restricted media; violations trigger user warnings and automated Admin/Super Admin alerts.
-6. **24-Hour Escrow & Appeal Rule:** Sellers cannot be paid until delivery is confirmed **and** the 24-hour customer appeal window has elapsed with no open appeal (or an appeal is resolved).
+6. **24-Hour Escrow & Appeal Rule:** The appeal clock begins at customer confirmation of a shipment by OTP or in-app confirmation. The draft applies a separate window per shipment; aggregate payout eligibility for split shipments remains unresolved.
 7. RBAC permissions and ownership checks are enforced server-side (UI gating is never sufficient).
 8. Exactly one active Owner account exists in normal operation; Owner succession requires a verified, auditable handover flow.
 9. Payment confirmation requires provider-verified callbacks/queries; order, payment, appeal, and payout state transitions follow explicit state machines.
+
+### 7.1 Remaining Business Requirements
+
+- Tax treatment and discount calculation/allocation are not defined beyond calculating commission on discounted merchandise while excluding tax and delivery.
+- Alternate shipment-, item-, or quantity-based delivery-fee formulas require Owner definition before being enabled.
+- Confirm whether appeals and payout eligibility are independent per shipment or aggregated across all shipments in a seller-specific order.
+- Confirm whether each shipment is delivered atomically or may be partially delivered; partial delivery would require item-level confirmation to enforce delivery-fee refunds.
+- Automatic payouts remain gated on reliable supported-provider integration.
 
 ---
 
 ## 8. External Dependencies & Configuration
 
 - Telebirr merchant credentials and gateway endpoint.
-- Written confirmation from Telebirr that payment verification, refunds and seller disbursement (payout) APIs are available, and confirmation that holding customer funds until the appeal window ends is permitted by applicable regulation. Until confirmed, seller payouts are performed manually by an Admin and recorded (system setting `payout_mode`).
+- Payment verification and refund support, and written confirmation that holding customer funds until the appeal window ends is permitted by applicable regulation. The Owner may configure manual or automatic payout mode. Manual payouts use Admin review, transfer, reference recording, and verification; automatic payouts must not be activated until supported provider integration reliably enforces eligibility, duplicate prevention, and reconciliation.
 - Object/media storage and video streaming/transcoding provider (for product images and short-form videos).
 - Transactional email/notification delivery service.
 - SMS delivery provider for OTP verification.
@@ -204,9 +217,11 @@ Finalized provider configs, webhook secrets, and SLA boundaries are documented i
 - All five actor workflows operate as specified.
 - RBAC negative tests pass (unauthorized and cross-tenant access are rejected by the backend).
 - Multi-seller single-transaction checkout atomically validates stock and creates seller-specific orders under one checkout record (halting if any item lacks stock).
+- Split-shipment contents, delivery-fee rule and calculated fee are snapshotted before payment; concurrent checkout attempts cannot oversell.
 - Short-form video upload, moderation, playback, and product-linking workflows operate cleanly.
 - In-platform chat blocks contact-info/media violations, displays a warning, and notifies Admins/Super Admins.
-- The 24-hour post-delivery appeal window holds seller payout, allows buyer appeals, freezes payout on open appeals, and releases payout eligibility after 24 hours when undisputed.
+- Customer-confirmed shipment delivery starts the 24-hour appeal clock; there is no automatic delivery confirmation. Split-shipment window aggregation remains subject to Owner confirmation.
+- Customer-requested excess-payment refunds require Admin review and appear in the immutable financial ledger without changing the original order/payment amounts.
 - Telebirr server-side verification and idempotency flows pass.
 - Privileged actions are captured in the append-only audit log.
 - Production deployment configuration is verified and ready for handoff.
@@ -216,4 +231,4 @@ Any post-approval change to roles, permissions, payment/escrow/appeal rules, cha
 
 ---
 
-**End of Document — Project Scope (Final Release v1.1)**
+**End of Document — Project Scope Version 1.1 (Pending Final Owner Approval)**

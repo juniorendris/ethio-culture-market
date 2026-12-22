@@ -2,7 +2,7 @@
 
 **Project:** Ethiopian Cultural Marketplace  
 **Milestone:** 1 — Project Foundation & Authentication  
-**Task ID:** T-04  
+**Task ID:** T-11  
 **Task Name:** Account Verification  
 **Version:** 1.1  
 **Status:** Planned — Pending Implementation
@@ -24,7 +24,7 @@ The system must:
 - Prevent code reuse.
 - Update the correct verification field after successful verification.
 
-T-02 creates customer accounts, T-03 checks verification requirements during login, and T-22 handles seller identity and business verification.
+T-08 creates customer accounts, T-10 checks verification requirements during login, and T-18 handles seller identity and business verification.
 
 ## 2. API Documentation
 
@@ -325,7 +325,7 @@ Final endpoints:
 9. Resending invalidates previous active codes.
 10. Already verified contact methods must not receive unnecessary codes.
 11. Verification must not change the user's role.
-12. Seller identity and business verification belong to T-22.
+12. Seller identity and business verification belong to T-18.
 
 ## 6. Verification Flow
 
@@ -353,14 +353,14 @@ flowchart TD
 git checkout main
 git pull origin main
 
-git checkout -b feature/T-04-account-verification
+git checkout -b feature/T-11-account-verification
 
 # Implement verification functionality
 
 git add .
-git commit -m "[T-04] Implement account verification"
+git commit -m "[T-11] Implement account verification"
 
-git push origin feature/T-04-account-verification
+git push origin feature/T-11-account-verification
 ```
 
 Create a Pull Request into `main`.
@@ -406,7 +406,7 @@ Create a Pull Request into `main`.
 - [ ] SQL queries are parameterized.
 - [ ] Centralized error handling works.
 - [ ] Postman tests pass.
-- [ ] Implementation follows T-01 architecture and T-02/T-03 requirements.
+- [ ] Implementation follows T-01 architecture and T-08/T-10 requirements.
 
 ## 10. Dependencies
 
@@ -415,16 +415,16 @@ Create a Pull Request into `main`.
 | Task ID | Task Name |
 |---|---|
 | T-01 | Project Backend Foundation |
-| T-02 | Customer Registration |
-| T-03 | User Login |
+| T-08 | Customer Registration |
+| T-10 | User Login |
 
 **Related tasks:**
 
 | Task ID | Task Name |
 |---|---|
-| T-05 | Password Recovery |
-| T-06 | Role-Based Access Control |
-| T-22 | Seller Verification |
+| T-12 | Password Recovery |
+| T-13 | Role and Permission Enforcement |
+| T-18 | Seller Verification Dossier |
 
 **External dependencies:**
 
@@ -448,7 +448,7 @@ These features belong to their respective tasks.
 
 ## 12. Completion and Approval
 
-**Task ID:** T-04  
+**Task ID:** T-11  
 **Task Name:** Account Verification  
 **Version:** 1.1
 
@@ -460,4 +460,4 @@ These features belong to their respective tasks.
 
 ---
 
-**Important:** T-02 creates accounts, T-04 verifies registered contact methods, T-03 checks verification requirements during login, and T-22 handles seller identity and business verification.
+**Important:** T-08 creates accounts, T-11 verifies registered contact methods, T-10 checks verification requirements during login, and T-18 handles seller identity and business verification.

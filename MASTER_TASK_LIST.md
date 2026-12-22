@@ -2,6 +2,12 @@
 
 This document provides a milestone-by-milestone implementation plan for the complete Ethiopian Cultural Marketplace. It defines independently implementable backend and frontend work and links each task to a detailed task document.
 
+**Requirements baseline:** SRS Version 1.4 is the proposed baseline, pending
+final Owner review and approval. Project Scope Version 1.1 is complementary
+and also pending approval. This task list is the available implementation
+plan; no separate Ethiopian Multi-Vendor Marketplace Master Plan document was
+found.
+
 ## Project 
 Ethiopian Cultural Marketplace
 ## Document
@@ -23,28 +29,28 @@ _Establish the complete backend and frontend development foundations and the dat
 
 - **Task Name:** Backend Project Foundation (`T-01`)
 
-- **Description:** Implement the Node.js and Express.js feature-based backend structure, centralized configuration, environment validation, PostgreSQL connection pooling, shared middleware, health checks and graceful shutdown. Provide a separate worker entrypoint (same codebase) running the PostgreSQL-backed job queue for reservation expiry, payment reconciliation, payout eligibility and notification delivery.
+- **Description:** Implement the Node.js and Express.js feature-based backend structure, centralized configuration, environment validation, PostgreSQL connection pooling, shared middleware, health checks and graceful shutdown. Provide separate API and worker entrypoints (same codebase), a PostgreSQL-backed job queue, locked dependencies, `node-pg-migrate` commands, an isolated test database and automated test infrastructure. Worker jobs include reservation expiry, payment reconciliation, payout eligibility and notification delivery. T-01 is not implemented or tested yet.
 - **Reference:** `/Technical_Architecture/backend/foundation/project-setup.md` (existing)
 
 - **Task Name:** Database Schema and Migrations (`T-02`)
 
-- **Description:** Create PostgreSQL migrations for users, roles, permissions, profiles, addresses, catalog, cart, checkout, order, inventory, payment, escrow, payout, delivery, appeal, chat, video, review, notification and audit entities, including the ledger journal structure, payout items, sessions, provider webhook events and the variant reserved-quantity counter defined in the database design.
-- **Reference:** `/backend/foundation/database-migrations.md` (proposed)
+- **Description:** Create PostgreSQL migrations for users, roles, permissions, profiles, addresses, catalog, cart, checkout, orders, inventory, payment, escrow, payout, split shipments, appeals, chat, video, review, notification, audit and versioned system settings with per-setting role permissions. Include overpayment/refund allocations, ledger journals, payout items, setting-version snapshots, sessions, provider webhook events and the variant reserved-quantity counter defined in the ERD.
+- **Reference:** `/Technical_Architecture/backend/foundation/database-migrations.md` (existing)
 
 - **Task Name:** Database Constraints and Seed Data (`T-03`)
 
-- **Description:** Add primary keys, foreign keys, uniqueness rules, at-least-one-contact and non-negative-stock constraints, ETB monetary types, state indexes and repeatable initial role, permission and category seed data. Add CHECK constraints for every status column, ledger balance and immutability triggers, partial unique indexes, and system-setting seeds (appeal window, reservation TTL, open-checkout limit, commission rate, payout mode).
-- **Reference:** `/backend/foundation/database-seed.md` (proposed)
+- **Description:** Verify T-02 keys and relationships; add business constraints, indexes, immutable/double-entry ledger enforcement and repeatable seeds. Seed the documented five roles, permission catalog, six approved root categories, and Owner-approved settings: reservation TTL (15 minutes), unpaid checkout limit (3), initial proposed commission rate (5%), appeal window (24 hours), initial sum-of-item-fees delivery rule, and manual payout mode. Do not invent role grants, tax/discount rules, partial-item delivery rules, or alternative fee formulas.
+- **Reference:** `/Technical_Architecture/backend/foundation/database-seed.md` (planning specification)
 
 - **Task Name:** Shared API Infrastructure (`T-04`)
 
 - **Description:** Implement centralized request validation, JSON error responses, HTTP status conventions, parameterized database access, logging and not-found handlers.
-- **Reference:** `/backend/foundation/api-infrastructure.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/foundation/api-infrastructure.md` (existing)
 
 - **Task Name:** Environment and Deployment Configuration (`T-05`)
 
 - **Description:** Configure development, staging and production environment variables, database credentials, secret injection, CORS and environment-specific application settings.
-- **Reference:** `/backend/foundation/environment-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/foundation/environment-management.md` (existing)
 
 ### Frontend Tasks
 
@@ -56,7 +62,7 @@ _Establish the complete backend and frontend development foundations and the dat
 - **Task Name:** Shared Frontend Infrastructure (`T-07`)
 
 - **Description:** Build common layouts, buttons, inputs, loading indicators, error states, empty states, API error handling and accessible navigation components.
-- **Reference:** `/frontend/foundation/shared-components.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/foundation/shared-components.md` (existing)
 
 ---
 
@@ -273,12 +279,12 @@ _Implement a secure multi-seller cart and atomic transaction checkout._
 
 - **Task Name:** Checkout Snapshot Persistence (`T-41`)
 
-- **Description:** Store immutable purchase-time product, variant, price, currency and delivery-fee snapshots and a single parent checkout identifier.
+- **Description:** Store immutable purchase-time product, variant, agreed discounted merchandise amount, delivery-fee rule/version and calculated shipment fee, commission rate/version and amount, currency, and parent-checkout snapshots. Lock planned shipment contents and fees before payment.
 - **Reference:** `/backend/orders/checkout-snapshots.md` (proposed)
 
 - **Task Name:** Seller Child-Order Creation (`T-42`)
 
-- **Description:** Atomically create one seller-specific child order per seller in the parent checkout and reject the complete checkout if any stock check fails.
+- **Description:** Atomically create one seller-specific order per seller under the parent customer checkout, with one or more planned shipments per order; reject the complete checkout if any stock check fails.
 - **Reference:** `/backend/orders/seller-child-orders.md` (proposed)
 
 ### Frontend Tasks
@@ -303,7 +309,7 @@ _Integrate verified Telebirr payment collection without allowing spoofed or repe
 
 - **Task Name:** Telebirr Adapter (`T-45`)
 
-- **Description:** Configure the Telebirr merchant adapter, payment initiation, provider callbacks and server-side payment-query verification. Store each raw callback before processing, run scheduled reconciliation of unsettled payments, and implement the late-payment rule (re-reserve or refund).
+- **Description:** Configure the Telebirr merchant adapter, payment initiation, provider callbacks and server-side payment-query verification. Store each raw callback before processing, run scheduled reconciliation of unsettled payments, and implement late-payment re-reservation/full-refund behavior. Preserve overpayments separately; support customer-requested, Admin-reviewed excess refunds without changing original order/payment amounts.
 - **Reference:** `/backend/payments/telebirr-integration.md` (proposed)
 
 - **Task Name:** Payment Idempotency (`T-46`)
@@ -313,7 +319,7 @@ _Integrate verified Telebirr payment collection without allowing spoofed or repe
 
 - **Task Name:** Payment State Management (`T-47`)
 
-- **Description:** Implement PENDING, PAID, FAILED and REFUNDED payment states and separate checkout receipts from seller payout eligibility.
+- **Description:** Implement `initiated`, `pending`, `successful`, `failed`, `expired`, `partially_refunded` and `refunded` payment states; `successful` means provider-verified paid. Keep checkout receipts separate from seller payout eligibility.
 - **Reference:** `/backend/payments/payment-state-management.md` (proposed)
 
 ### Frontend Tasks
@@ -348,12 +354,12 @@ _Provide role-scoped order lifecycle management and delivery tracking with confi
 
 - **Task Name:** Delivery Management (`T-52`)
 
-- **Description:** Implement seller-managed, platform-coordinated and partner-courier delivery records with shipment and address details.
+- **Description:** Implement multiple seller-managed, platform-coordinated and partner-courier shipments per seller order, each with its own status, tracking, customer confirmation, fee-rule snapshot, calculated fee and assigned order-item quantities.
 - **Reference:** `/backend/delivery/delivery-management.md` (proposed)
 
 - **Task Name:** Delivery Confirmation (`T-53`)
 
-- **Description:** Implement OTP or delivery proof confirmation and record delivered_at plus a 24-hour appeal-window expiry.
+- **Description:** Implement customer OTP or in-app confirmation per shipment, record confirmation method/actor and `delivered_at`, and calculate the appeal deadline from the 24-hour setting snapshotted for the order. Never auto-confirm delivery; per-shipment window/payout aggregation remains pending Owner confirmation.
 - **Reference:** `/backend/delivery/delivery-confirmation.md` (proposed)
 
 - **Task Name:** Courier Adapter (`T-54`)
@@ -393,22 +399,22 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 
 - **Task Name:** Customer Appeal Submission (`T-59`)
 
-- **Description:** Allow an owning Customer to submit a reason, description and evidence within 24 hours of delivery and immediately freeze the affected payout.
+- **Description:** Allow an owning Customer to submit a reason, description and evidence within the applicable 24-hour window, linking affected shipment(s) and/or order item(s), and immediately freeze affected funds. Appeal granularity across split shipments remains pending confirmation.
 - **Reference:** `/backend/escrow/customer-appeals.md` (proposed)
 
 - **Task Name:** Appeal Resolution (`T-60`)
 
-- **Description:** Implement authorized resolved_refund, resolved_partial_refund and resolved_release_to_seller decisions with evidence and audit history.
+- **Description:** Implement appeal status `resolved` with resolution types `refund`, `partial_refund` or `release_to_seller`, plus evidence, shipment/item targets, audit history and ledger effects.
 - **Reference:** `/backend/escrow/appeal-resolution.md` (proposed)
 
 - **Task Name:** Payout Eligibility Worker (`T-61`)
 
-- **Description:** Mark seller payouts eligible only after delivery plus the configured appeal window (default 24 hours), no open appeal or favorable appeal resolution. Post the release as a balanced ledger journal, record paid orders in payout items so an order cannot be paid twice, and run the nightly ledger reconciliation.
+- **Description:** Mark seller payouts eligible only after applicable customer-confirmed shipment delivery and appeal windows expire, with no open appeal or a favorable resolution. Split-shipment aggregation remains subject to Owner confirmation. Post releases as balanced ledger journals, prevent duplicate payout, and run nightly reconciliation.
 - **Reference:** `/backend/escrow/payout-release.md` (proposed)
 
 - **Task Name:** Payout and Refund Ledger (`T-62`)
 
-- **Description:** Implement payout holds, releases, full and partial refunds and immutable financial adjustment records.
+- **Description:** Implement Owner-configured manual payout processing (Admin review, transfer, reference and verification) and automatic payout only when a reliable provider supports eligibility checks, duplicate prevention and reconciliation. Record the mode on each payout. Implement payout holds/releases and item, shipment-fee, cancellation and overpayment refunds, including proportional commission reversal capped at the original item commission. Keep immutable double-entry records grouped by `journal_reference`; shipment fees are refunded only when no item in the shipment has been delivered.
 - **Reference:** `/backend/escrow/payout-and-refund-ledger.md` (proposed)
 
 - **Task Name:** Finance Reporting (`T-63`)
@@ -538,7 +544,7 @@ _Separate operational administration from highest-level governance and enforce t
 
 - **Task Name:** System Settings (`T-82`)
 
-- **Description:** Implement Owner-controlled settings and explicitly delegated Super Admin settings with audit logging.
+- **Description:** Implement versioned Owner-configured settings, append-only effective-dated history, actor/time audit records, per-setting role-edit delegations enforced by the backend, and secret exclusion. Snapshot applicable setting versions on orders, shipments and payouts.
 - **Reference:** `/backend/governance/system-settings.md` (proposed)
 
 ### Frontend Tasks

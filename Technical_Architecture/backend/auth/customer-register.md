@@ -2,7 +2,7 @@
 
 **Project:** Ethiopian Cultural Marketplace  
 **Milestone:** 1 — Project Foundation & Authentication  
-**Task ID:** T-02  
+**Task ID:** T-08  
 **Task Name:** Customer Registration  
 **Version:** 1.3
 **Status:** Finalized Planning Specification — Ready for Implementation Review
@@ -17,11 +17,11 @@ Customers must be able to register using their first name, last name, at least o
 
 The registration process must securely store customer information, hash passwords, prevent duplicate accounts, assign the customer role automatically, and prepare newly registered accounts for email or phone verification.
 
-Actual account verification will be implemented separately in T-04.
+Actual account verification will be implemented separately in T-11.
 
 The registration process must follow the backend architecture established in T-01 and the approved database design.
 
-## 1.1 Approved T-02 Decisions
+## 1.1 Approved T-08 Decisions
 
 ### Password Policy
 
@@ -51,7 +51,7 @@ Every successful customer registration must set:
 account_status = 'pending_verification'
 ```
 
-Account activation and verification belong to T-04, not T-02.
+Account activation and verification belong to T-11, not T-08.
 
 ### Phone Number Rules
 
@@ -79,7 +79,7 @@ Reject unsupported international prefixes and unsupported Ethiopian shapes.
 The `+251` country code and nine-digit national significant number length are documented in the
 [ITU Ethiopia numbering-plan notice](https://www.itu.int/dms_pub/itu-t/oth/02/02/T02020000440001MSWS.doc).
 This notice dates from 2005 and is used here only to support the country-code and number-length
-shape; the accepted `7` and `9` mobile prefixes come from the approved T-02 requirements above.
+shape; the accepted `7` and `9` mobile prefixes come from the approved T-08 requirements above.
 It does not establish current operator allocation or guarantee that a number is active.
 
 ### Email Normalization
@@ -176,8 +176,8 @@ The response `user.id` is the public representation of the database `users.user_
 - Do not issue JWTs or authentication tokens.
 - Do not allow clients to select their own role.
 - Set `account_status` to `pending_verification`.
-- Do not generate or store verification codes in T-02; that behavior belongs to T-04.
-- Email and phone verification belong to T-04.
+- Do not generate or store verification codes in T-08; that behavior belongs to T-11.
+- Email and phone verification belong to T-11.
 
 ### 2.4 Error Responses
 
@@ -530,19 +530,19 @@ flowchart TD
 git checkout main
 git pull origin main
 
-git checkout -b feature/T-02-customer-registration
+git checkout -b feature/T-08-customer-registration
 
 # Make your changes
 
 git add .
-git commit -m "[T-02] Implement customer registration"
+git commit -m "[T-08] Implement customer registration"
 
-git push origin feature/T-02-customer-registration
+git push origin feature/T-08-customer-registration
 ```
 
 Create a Pull Request from:
 
-`feature/T-02-customer-registration`
+`feature/T-08-customer-registration`
 
 into `main`.
 
@@ -636,7 +636,7 @@ normalization, duplicate races, transaction rollback, rate limiting and sanitize
 - [ ] Public registration cannot assign privileged roles.
 - [ ] New accounts use `pending_verification`; both verification fields are false.
 - [ ] Client attempts to set role, account status, verification fields or permissions are rejected.
-- [ ] T-02 does not generate or store verification codes.
+- [ ] T-08 does not generate or store verification codes.
 - [ ] Customer profile is created.
 - [ ] User information is stored in PostgreSQL.
 - [ ] Database transactions are implemented.
@@ -668,14 +668,15 @@ normalization, duplicate races, transaction rollback, rate limiting and sanitize
 
 | Task ID | Task Name | Relationship |
 |---|---|---|
-| T-03 | User Login | Authenticates registered users |
-| T-04 | Account Verification | Verifies newly registered accounts |
-| T-05 | Password Recovery | Allows users to recover passwords |
-| T-06 | Role-Based Access Control | Enforces user permissions |
+| T-09 | Seller Registration | Creates Seller accounts |
+| T-10 | User Login | Authenticates registered users |
+| T-11 | Account Verification | Verifies newly registered accounts |
+| T-12 | Password Recovery | Allows users to recover passwords |
+| T-13 | Role and Permission Enforcement | Enforces user permissions |
 
 ## 12. Out of Scope
 
-The following functionality is not implemented in T-02:
+The following functionality is not implemented in T-08:
 
 - User login.
 - JWT generation.
@@ -692,7 +693,7 @@ These features will be implemented in their respective tasks.
 
 ## 13. Completion and Approval
 
-**Task ID:** T-02  
+**Task ID:** T-08  
 **Task Name:** Customer Registration  
 **Milestone:** 1 — Project Foundation & Authentication  
 **Version:** 1.3
@@ -705,4 +706,4 @@ These features will be implemented in their respective tasks.
 
 ---
 
-**Important:** T-02 creates customer accounts securely and prepares them for verification. Email and phone verification are separate responsibilities of T-04. A newly registered customer must not be treated as verified until the corresponding verification process is successfully completed.
+**Important:** T-08 creates customer accounts securely and prepares them for verification. Email and phone verification are separate responsibilities of T-11. A newly registered customer must not be treated as verified until the corresponding verification process is successfully completed.

@@ -2,7 +2,7 @@
 
 **Project:** Ethiopian Cultural Marketplace  
 **Milestone:** 1 — Project Foundation & Authentication  
-**Task ID:** T-03  
+**Task ID:** T-10  
 **Task Name:** User Login  
 **Version:** 1.1  
 **Status:** Planned — Pending Implementation
@@ -238,7 +238,7 @@ Final endpoint:
 5. Required email or phone verification must be completed.
 6. Suspended, restricted and deactivated accounts cannot receive access tokens.
 7. Only active, eligible accounts can log in.
-8. T-03 handles authentication; T-06 handles role-based authorization.
+8. T-10 handles authentication; T-13 handles role-based authorization.
 
 ## 6. Login Flow
 
@@ -267,14 +267,14 @@ flowchart TD
 git checkout main
 git pull origin main
 
-git checkout -b feature/T-03-user-login
+git checkout -b feature/T-10-user-login
 
 # Implement login functionality
 
 git add .
-git commit -m "[T-03] Implement user login and JWT"
+git commit -m "[T-10] Implement user login and JWT"
 
-git push origin feature/T-03-user-login
+git push origin feature/T-10-user-login
 ```
 
 Create a Pull Request into `main`.
@@ -318,7 +318,7 @@ Test using Postman:
 - [ ] SQL queries are parameterized.
 - [ ] Centralized error handling works.
 - [ ] Postman tests pass.
-- [ ] Implementation follows T-01 architecture and T-02 registration rules.
+- [ ] Implementation follows T-01 architecture and T-08/T-09 registration rules.
 
 ## 10. Dependencies
 
@@ -327,16 +327,16 @@ Test using Postman:
 | Task ID | Task Name |
 |---|---|
 | T-01 | Project Backend Foundation |
-| T-02 | Customer Registration |
+| T-08 | Customer Registration |
 
 **Related tasks:**
 
 | Task ID | Task Name |
 |---|---|
-| T-04 | Account Verification |
-| T-05 | Password Recovery |
-| T-06 | Role-Based Access Control |
-| T-21 | Seller Registration |
+| T-09 | Seller Registration |
+| T-11 | Account Verification |
+| T-12 | Password Recovery |
+| T-13 | Role and Permission Enforcement |
 
 ## 11. Out of Scope
 
@@ -351,7 +351,7 @@ These features belong to their respective tasks.
 
 ## 12. Completion and Approval
 
-**Task ID:** T-03  
+**Task ID:** T-10  
 **Task Name:** User Login  
 **Version:** 1.1
 
@@ -363,4 +363,4 @@ These features belong to their respective tasks.
 
 ---
 
-**Important:** T-03 authenticates existing users using email or phone and password. T-04 handles contact verification, while T-06 handles role-based permissions.
+**Important:** T-10 authenticates existing users using email or phone and password. T-11 handles contact verification, while T-13 handles role-based permissions.

@@ -2,7 +2,7 @@
 
 **Project:** Ethiopian Cultural Marketplace  
 **Milestone:** 1 — Project Foundation & Authentication  
-**Task ID:** T-05  
+**Task ID:** T-12  
 **Version:** 1.2  
 **Status:** Planned — Pending Implementation
 
@@ -319,7 +319,7 @@ Email and SMS provider credentials must be stored securely in environment variab
 - Require independent identity and ownership verification.
 - Support the designated trusted successor procedure.
 - Support formal recovery when the designated successor is unavailable.
-- Follow T-84 Emergency Recovery requirements.
+- Follow T-77 Owner Governance and Recovery requirements.
 - Maintain exactly one active Owner account.
 - Record privileged recovery activities in protected audit logs.
 
@@ -377,22 +377,22 @@ Test all three endpoints using Postman.
 - [ ] Centralized error handling is used.
 - [ ] Shared database connection is used.
 - [ ] Postman tests pass.
-- [ ] T-01, T-02, T-03, and T-04 remain compatible.
+- [ ] T-01, T-08, T-10, and T-11 remain compatible.
 
 ## 11. Dependencies
 
 **Previous tasks:**
 - T-01 — Project Backend Foundation
-- T-02 — Customer Registration
-- T-03 — User Login
-- T-04 — Account Verification
+- T-08 — Customer Registration
+- T-10 — User Login
+- T-11 — Account Verification
 
 **Related tasks:**
-- T-06 — Role-Based Access Control
-- T-84 — Emergency Recovery
-- T-91 — Application Security
-- T-94 — Notification Services
-- T-97 — Automated Testing
+- T-13 — Role and Permission Enforcement
+- T-77 — Owner Governance and Recovery
+- T-88 — Application Security Hardening
+- T-70 — Notification Service
+- T-102 — Automated Backend Testing
 
 **External dependencies:**
 - PostgreSQL
@@ -405,31 +405,31 @@ Test all three endpoints using Postman.
 - Customer registration.
 - User login implementation.
 - Account verification implementation.
-- Seller identity and business verification.
+- Seller identity and business verification (T-18).
 - Role and permission management.
 - Frontend password recovery interface.
 - Full device and session management beyond existing supported mechanisms.
-- Owner succession implementation beyond integration with T-84.
+- Owner succession implementation beyond integration with T-77.
 
 ## 13. Git Workflow
 
 ```bash
 git checkout main
 git pull origin main
-git checkout -b feature/T-05-password-recovery
+git checkout -b feature/T-12-password-recovery
 
 # Implement and test changes
 
 git add .
-git commit -m "[T-05] Implement password recovery"
-git push origin feature/T-05-password-recovery
+git commit -m "[T-12] Implement password recovery"
+git push origin feature/T-12-password-recovery
 ```
 
 Create a Pull Request into `main`.
 
 ## 14. Completion and Approval
 
-**Task ID:** T-05  
+**Task ID:** T-12  
 **Task Name:** Password Recovery  
 **Milestone:** 1 — Project Foundation & Authentication  
 **Version:** 1.2
@@ -440,4 +440,4 @@ Create a Pull Request into `main`.
 - Review Status: Pending.
 - Completion Status: Pending implementation, testing, review, and approval.
 
-**Important:** T-05 allows existing users to recover forgotten passwords through verified contact methods. It must never create accounts, change roles, automatically verify contacts, or bypass the special Owner recovery procedure.
+**Important:** T-12 allows existing users to recover forgotten passwords through verified contact methods. It must never create accounts, change roles, automatically verify contacts, or bypass the special Owner recovery procedure.

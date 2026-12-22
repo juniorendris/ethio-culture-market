@@ -1,11 +1,11 @@
-# T-06: Role-Based Access Control (RBAC)
+# T-13: Role and Permission Enforcement (RBAC)
 
 **Project:** Ethiopian Cultural Marketplace  
-**Task ID:** T-06  
+**Task ID:** T-13  
 **Version:** 1.2  
 **Status:** Planned — Pending Implementation  
 **Priority:** Critical  
-**Related Documents:** Project Scope Version 1.0, Functional and Non-Functional Requirements Version 1.3, Database Design Document Version 1.1, T-03 User Login
+**Related Documents:** Proposed SRS Version 1.4 (pending final Owner approval), complementary Project Scope Version 1.1 (pending final Owner approval), Database Design Document Version 1.4 (review draft), T-10 User Login
 
 ---
 
@@ -44,14 +44,14 @@ Authorization must be enforced on the backend. Frontend route protection may imp
 
 ### Out of Scope
 
-- User registration (T-02).
-- User login and JWT issuance (T-03).
-- Password recovery (T-05).
+- Customer registration (T-08) and Seller registration (T-09).
+- User login and JWT issuance (T-10).
+- Password recovery (T-12).
 - Contact verification implementation.
 - Product, cart, checkout, and order business logic.
 - Frontend-only route protection.
 - Full audit-log implementation.
-- Owner emergency recovery and succession workflow (T-84).
+- Owner governance, recovery, and succession workflow (T-77).
 
 This task establishes the reusable backend security foundation required by protected marketplace features.
 
@@ -144,7 +144,7 @@ The Owner can:
 - View marketplace products, inventory, orders, categories, customers, sellers, and reviews in a read-only capacity.
 - Create, modify, remove, suspend, restrict, or restore Super Admin accounts.
 - Perform emergency overrides on Admin accounts and permissions.
-- Manage system-level settings.
+- Manage system-level settings and decide which roles may edit each specific setting; backend authorization must enforce active per-setting delegations.
 - View privileged audit logs.
 - Manage Owner appointment and succession.
 - Initiate the approved Owner recovery and succession process.
@@ -183,6 +183,7 @@ The system must enforce exactly one active Owner at a time.
 8. Super Admin cannot manage another Super Admin or modify the Owner.
 9. Exactly one active Owner must exist.
 10. No public registration or ordinary permission assignment can create an Owner or Super Admin account.
+11. Only the Owner grants or revokes role access to individual settings. Backend writes must verify an active `system_setting_role_permissions` record for delegated roles; general Admin permissions do not implicitly grant setting access.
 
 ## 5. Permission Management
 
@@ -194,6 +195,7 @@ Use the existing database tables defined in the Database Design Document:
 - `permissions`
 - `role_permissions`
 - `user_permissions`
+- `system_setting_role_permissions`
 - `users`
 
 Do not create duplicate role or permission tables.
@@ -229,7 +231,7 @@ Create:
 Responsibilities:
 
 1. Read the Bearer token from the Authorization header.
-2. Verify the JWT signature and expiration using the existing T-03 configuration.
+2. Verify the JWT signature and expiration using the existing T-10 configuration.
 3. Extract the user ID from the token's `sub` claim.
 4. Retrieve the current user from the database.
 5. Retrieve the user's current role and account status.
@@ -592,18 +594,21 @@ This task is complete when:
 
 | Task ID | Task Name | Relationship |
 |---|---|---|
-| T-02 | Customer Registration | Creates Customer accounts |
-| T-03 | User Login | Issues authentication tokens |
-| T-05 | Password Recovery | Handles account password recovery |
-| T-84 | Owner Emergency Recovery and Succession | Handles exceptional Owner recovery and succession |
-| T-06 | Role-Based Access Control | Establishes backend authorization |
+| T-08 | Customer Registration | Creates Customer accounts |
+| T-09 | Seller Registration | Creates Seller accounts |
+| T-10 | User Login | Issues authentication tokens |
+| T-12 | Password Recovery | Handles account password recovery |
+| T-77 | Owner Governance | Handles Owner recovery and succession |
+| T-13 | Role and Permission Enforcement | Establishes backend authorization |
 
 ## 18. Final Status
 
+**Task ID:** T-13  
+**Task Name:** Role and Permission Enforcement  
 **Status:** Planned — Pending Implementation
 
 **Priority:** Critical
 
 **Approval:** Pending review and approval.
 
-This task establishes the centralized backend authorization foundation for the Ethiopian Cultural Marketplace and must align with Functional and Non-Functional Requirements Version 1.3 and Database Design Document Version 1.1.
+This task establishes the centralized backend authorization foundation for the Ethiopian Cultural Marketplace and must align with proposed SRS Version 1.4 and Database Design Document Version 1.4, both pending final Owner approval where applicable.

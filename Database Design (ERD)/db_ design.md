@@ -5,7 +5,7 @@
 **Project:** Ethiopian Cultural Marketplace  
 **Database Management System:** PostgreSQL  
 **Status:** Review Draft – Pending Approval of Listed Assumptions  
-**Based On:** Project Scope Version 1.0 and Marketplace FR/NFR Version 1.4
+**Based On:** Proposed SRS Version 1.4 and complementary Project Scope Version 1.1; both pending final Owner approval
 
 ---
 
@@ -82,40 +82,125 @@ PostgreSQL will support:
 23. Delivery fees must be recorded and totaled at shipment level.
 24. Commission rates and amounts must be snapshotted at order-item level.
 25. Stock must be reserved when checkout is created.
-26. Refund amounts must be allocated to order items.
+26. Refunds and appeals must identify affected order items or shipments.
+27. A customer order may contain multiple seller-specific orders and shipments.
+28. Each shipment must preserve its own status, tracking, delivery confirmation,
+    delivery-fee rule, and calculated delivery fee.
 
-## 1.4 Proposed Business Rules and Unresolved Assumptions
+## 1.4 Owner Decisions and Remaining Assumptions
 
-### Proposed rules used in this draft
+### Owner decisions recorded for this design
 
-- Delivery fees are charged per shipment. A seller may select free or fixed delivery for a product listing; the actual fee charged is recorded on the shipment.
-- The proposed platform commission rate is 5%. The draft stores the applied rate and amount with each order item so historical orders retain the rate used.
-- Stock is reserved transactionally when checkout is created and held until the checkout is paid, cancelled, or expires.
-- Refund records identify the order item(s) being refunded; a partial refund is not recorded only as an unallocated order-level amount.
+The following decisions were provided by the Owner and are reflected in this
+revision:
 
-### Assumptions requiring approval (a default decision is applied below so implementation is not blocked)
+1. **System settings and history:** Use `system_settings` as the setting
+   registry and `system_setting_versions` as append-only value history. The
+   Owner configures settings and decides which roles may edit each setting;
+   the backend enforces those permissions. Record actor, time, previous
+   values, and effective dates. Resolve a value using the latest
+   `effective_from` not later than the requested time. Never store secrets or
+   let setting changes rewrite existing orders or financial records.
+2. **Split shipments and delivery fees:** One customer order may contain
+   multiple shipments, including shipments across sellers. Each shipment has
+   its own status, tracking, customer delivery confirmation, and fee
+   calculation. The initial fee rule sums the fees of all items in a shipment;
+   free-delivery items contribute zero (ETB 50 + ETB 30 = ETB 80). The Owner
+   may configure the fee rule, including shipment-, item-, or quantity-based
+   modes. Snapshot the rule and calculated fee; lock shipment contents and
+   fees before payment.
+3. **Commission and refunds:** The initial proposed commission rate is 5% and
+   is Owner-configurable. Calculate commission per order item from discounted
+   merchandise amount, excluding tax and delivery; snapshot the rate/version
+   and amount and round half-away-from-zero to two decimal places. Reverse
+   commission proportionally for merchandise refunds, capped at the original
+   item commission. Refund a shipment fee only when no item in that shipment
+   has been delivered. Rate changes do not affect existing orders.
+4. **Inventory reservations:** Set the reservation TTL to 15 minutes and the
+   maximum to three unpaid checkouts per customer. Reserve stock atomically.
+   Release it after verified payment failure or checkout expiry. For late
+   verified payment, try to reserve stock again; if unavailable, initiate a
+   full refund. Prevent overselling under concurrent checkouts.
+5. **Post-payment adjustments:** Never increase a paid order amount or mutate
+   the original order/payment. A customer may request a refund of excess
+   payment after Admin review; record it in the ledger. If an order cannot be
+   fulfilled at its agreed price, use the approved cancellation/refund
+   workflow.
+6. **Appeals and delivery confirmation:** The initial appeal window is 24
+   hours and is registered as a system setting. Its clock starts when the
+   customer confirms shipment delivery through OTP or in-app confirmation.
+   Delivery confirmation is manual; never auto-confirm. Appeal and refund
+   records identify affected shipments or order items.
+7. **Seller payout modes:** Support Owner-configured manual and automatic
+   modes and snapshot the mode on each payout. Manual payouts require Admin
+   review, transfer, reference recording, and verification before being marked
+   paid. Automatic payouts require reliable provider support, eligibility
+   checks, duplicate prevention, reconciliation, and ledger records.
+8. **Financial journal:** Use `escrow_transactions.journal_reference` to group
+   debit and credit entries. Preserve double-entry accounting and immutable,
+   auditable records. Do not create a separate journal-header table.
+9. **Requirements baseline:** Use SRS Version 1.4 as the proposed baseline,
+   pending final Owner review and approval. Project Scope Version 1.1 is
+   complementary and also pending approval.
 
-1. **Shipment fee calculation:** The SRS captures a free/fixed delivery choice and fee on each product listing, while the proposed charging unit is a shipment. The fee-selection/aggregation rule when a shipment contains multiple products with different delivery settings is not yet defined. This draft stores the listing settings separately from the actual shipment fee.
-2. **Commission base and refunds:** This draft assumes the 5% commission is calculated from each order item's merchandise subtotal, excluding delivery fees. Whether discounts, taxes, and refunds change the commission base, the rounding method, how commission is deducted from seller payouts, and whether refunds reverse commission are unconfirmed.
-3. **Reservation expiry:** Reservations expire with their checkout's payment deadline. The payment deadline duration, retry behavior, and whether failed payments release stock immediately or at expiry need approval.
-4. **Refund scope:** Refunds are allocated to item quantities and amounts. Whether shipment fees are refundable, and how refund amounts affect commission and seller payout, needs approval.
-5. **Shipment splitting:** The schema allows one seller order to contain multiple shipments and an order item quantity to be split across them. This draft assumes shipment composition and its fee are fixed before payment; post-payment splits require an approved fee-adjustment/refund process. Confirm whether shipment splitting is needed in the initial release.
-6. **Delivery confirmation:** For split shipments, this draft assumes the seller order is considered delivered and its 24-hour appeal window starts only after all of its shipments are confirmed delivered. Confirm whether appeals should instead be tracked per shipment or item.
-7. **Commission configuration:** The applied 5% rate is snapshotted per order item. Confirm who may change the rate, when a changed rate takes effect, and whether an effective-dated commission-rule table is needed.
-8. **Requirements baseline:** The requirements filename says `v1.0`, while its header identifies Version 1.4. Confirm the approved version before generating implementation migrations.
+### Approved on 2026-12-21 (Owner approval instruction)
 
-### Default decisions applied to the assumptions above (change only through a change request)
+The following proposals are approved as the working design. Approval covers
+exactly what is stated here; nothing is inferred beyond it.
 
-1. **Shipment fee:** the fee of a shipment is `0` when every item in it has free delivery; otherwise it is the highest fixed fee among its items. It is fixed and shown to the customer before payment.
-2. **Commission:** 5% of the merchandise subtotal only (delivery fees excluded), rounded per order line to 2 decimals (half away from zero), deducted from the seller's amount when the payment is received. A refunded item reverses its commission proportionally.
-3. **Reservation expiry:** 15 minutes (`reservation_ttl_minutes` system setting). A failed payment releases the stock immediately; an abandoned checkout releases it at expiry. A customer may hold at most 3 unpaid checkouts (`max_open_checkouts`).
-4. **Refund scope:** item amounts are refundable; the delivery fee is refundable only when nothing was delivered.
-5. **Shipment splitting:** supported by the schema, but shipment composition and fee are fixed before payment; post-payment splits require a documented fee-adjustment process.
-6. **Appeal level:** appeals are per order; for split shipments the appeal window starts when all shipments are confirmed delivered.
-7. **Commission configuration:** the rate is changed only by the Owner, is effective-dated, and applies to new checkouts only. It is stored as a system setting with history (applied rate stays snapshotted on each order item).
-8. **Requirements baseline:** FR/NFR Version 1.4 is the baseline used.
+1. **Schema structures:** The `system_setting_role_permissions`, `appeal_items`
+   and `refund_delivery_items` tables, the per-record setting-version snapshot
+   fields, and the `CUSTOMER_REFUND_PAYABLE` ledger account are approved as the
+   structures that implement the approved requirements. The detailed accounting
+   postings for each financial event must still be confirmed against this
+   document before migrations are generated. No separate journal-header table
+   is created; `escrow_transactions.journal_reference` groups each journal.
+2. **Appeal clock granularity:** The appeal clock starts when the customer
+   confirms a shipment by OTP or in-app confirmation. A separate 24-hour window
+   (the order's snapshotted appeal-window length) applies to each shipment. The
+   seller order's payout gate opens only when every shipment of that order has
+   been customer-confirmed, each shipment's appeal window has elapsed, and no
+   appeal for the order is open or decided against the seller.
+3. **Open appeals:** The existing rule of one open appeal per seller order is
+   kept. `appeal_items` identify the affected shipments or order items. Allowing
+   separate open appeals per shipment requires a change request.
+4. **Automatic payouts:** Automatic payout remains unavailable until a supported
+   payment provider can reliably initiate, prevent duplicate, and reconcile
+   payouts, and the legal requirements for holding funds are confirmed. Until
+   then manual payout is the only usable mode. Which mode is active remains an
+   Owner configuration setting.
+5. **Delivery-fee rule:** The initial rule (sum of item fees, free-delivery
+   items contribute zero) is approved. Alternative modes stay disabled until
+   the Owner defines them.
 
-Business rule values (appeal window hours, reservation TTL, open-checkout limit, auto-confirm days, payout mode manual/automatic) are held as **system settings** (seeded in T-03), not hard-coded constants.
+### Still open (cannot be approved until the Owner defines them)
+
+These items are undefined in this document. Approval cannot supply a definition,
+so they are not inferred, and the system must not enable behaviour that depends
+on them until they are defined:
+
+- **Tax:** whether listed or discounted prices include tax, and whether tax is
+  charged separately.
+- **Discounts:** how a discount is calculated and how it is allocated across
+  order items for commission and refund purposes. Until defined, no discount
+  calculation is enabled.
+- **Delivery-fee alternatives:** the formulas for shipment-, item- or
+  quantity-based modes, and fee allocation when one order-item quantity is
+  split across multiple shipments.
+- **Item-level delivery evidence:** delivery status is shipment-level. If items
+  in one shipment can be delivered at different times, item-level delivery
+  evidence or quantities must be defined so the shipment-fee refund condition
+  can be evaluated.
+- **Role-permission grant matrix:** the permission identifiers are examples
+  for the permission catalog, but the complete approved mapping of roles to
+  permissions has not been defined. Seed permission definitions only; do not
+  infer or seed role grants.
+
+Business rule values are stored as versioned **system settings** and seeded
+separately by T-03. Owner-approved initial values include a 15-minute
+reservation TTL, a three-checkout limit, a 5% proposed commission rate, a
+24-hour appeal window, and the sum-of-item-fees delivery rule. SRS Version 1.4
+and Project Scope Version 1.1 remain pending final Owner approval.
 
 ---
 
@@ -270,38 +355,46 @@ The database contains the following main entity groups.
 ### Payment and Financial Management
 
 33. `payments`
-34. `refunds`
-35. `refund_items`
-36. `escrow_accounts`
-37. `escrow_transactions`
-38. `seller_payouts`
-39. `payout_adjustments`
+34. `provider_webhook_events`
+35. `refunds`
+36. `refund_items`
+37. `escrow_accounts`
+38. `escrow_transactions`
+39. `seller_payouts`
+40. `payout_adjustments`
+41. `payout_items`
 
 ### Delivery and Appeals
 
-40. `deliveries`
-41. `delivery_items`
-42. `delivery_status_history`
-43. `delivery_confirmation_otps`
-44. `order_appeals`
-45. `appeal_evidence`
-46. `appeal_status_history`
+42. `deliveries`
+43. `delivery_items`
+44. `delivery_status_history`
+45. `delivery_confirmation_otps`
+46. `order_appeals`
+47. `appeal_evidence`
+48. `appeal_status_history`
 
 ### Customer-Seller Communication
 
-47. `chat_conversations`
-48. `chat_participants`
-49. `chat_messages`
-50. `chat_violation_events`
-51. `chat_policy_warnings`
+49. `chat_conversations`
+50. `chat_participants`
+51. `chat_messages`
+52. `chat_violation_events`
+53. `chat_policy_warnings`
 
 ### Other Marketplace Modules
 
-52. `product_reviews`
-53. `seller_verification_records`
-54. `audit_logs`
-55. `notifications`
-56. `verification_codes`
+54. `product_reviews`
+55. `seller_verification_records`
+56. `audit_logs`
+57. `notifications`
+58. `verification_codes`
+59. `sessions`
+60. `system_settings`
+61. `system_setting_versions`
+62. `refund_delivery_items` (Payment and Financial Management)
+63. `appeal_items` (Delivery and Appeals)
+64. `system_setting_role_permissions` (Other Marketplace Modules)
 
 ## 3.2 Main Database Relationship Diagram
 
@@ -319,6 +412,9 @@ erDiagram
     PERMISSIONS ||--o{ ROLE_PERMISSIONS : assigned
     USERS ||--o{ USER_PERMISSIONS : receives
     PERMISSIONS ||--o{ USER_PERMISSIONS : assigned
+    ROLES ||--o{ SYSTEM_SETTING_ROLE_PERMISSIONS : may_edit
+    SYSTEM_SETTINGS ||--o{ SYSTEM_SETTING_ROLE_PERMISSIONS : delegates
+    USERS ||--o{ SYSTEM_SETTING_ROLE_PERMISSIONS : grants_or_revokes
 
     CUSTOMER_PROFILES ||--o{ CUSTOMER_ADDRESSES : owns
     SELLER_PROFILES ||--o{ SELLER_ADDRESSES : owns
@@ -356,15 +452,20 @@ erDiagram
     STOCK_RESERVATIONS ||--o{ STOCK_MOVEMENTS : logs
 
     CHECKOUTS ||--o{ PAYMENTS : paid_by
+    CHECKOUTS ||--o{ REFUNDS : excess_refunded
     PAYMENTS ||--o{ REFUNDS : refunded_by
     ORDERS ||--o{ REFUNDS : refunded
-    REFUNDS ||--|{ REFUND_ITEMS : allocates
+    REFUNDS ||--o{ REFUND_ITEMS : allocates
     ORDER_ITEMS ||--o{ REFUND_ITEMS : refunded
+    REFUNDS ||--o{ REFUND_DELIVERY_ITEMS : allocates
+    DELIVERIES ||--o{ REFUND_DELIVERY_ITEMS : refunded
     PAYMENTS ||--o{ ESCROW_TRANSACTIONS : funds
     REFUNDS ||--o{ ESCROW_TRANSACTIONS : reverses
     SELLER_PROFILES ||--o{ ESCROW_ACCOUNTS : owns
     SELLER_PROFILES ||--o{ SELLER_PAYOUTS : receives
     SELLER_PAYOUTS ||--o{ PAYOUT_ADJUSTMENTS : adjusted_by
+    SELLER_PAYOUTS ||--o{ PAYOUT_ITEMS : includes
+    ORDERS ||--o{ PAYOUT_ITEMS : paid_by
 
     ORDERS ||--o{ DELIVERIES : ships_as
     DELIVERIES ||--|{ DELIVERY_ITEMS : contains
@@ -373,6 +474,9 @@ erDiagram
     DELIVERIES ||--o{ DELIVERY_CONFIRMATION_OTPS : verifies
 
     ORDERS ||--o{ ORDER_APPEALS : disputed_by
+    DELIVERIES ||--o{ ORDER_APPEALS : identifies
+    ORDER_APPEALS ||--o{ APPEAL_ITEMS : targets
+    ORDER_ITEMS ||--o{ APPEAL_ITEMS : disputed
     ORDER_APPEALS ||--o{ APPEAL_EVIDENCE : contains
     ORDER_APPEALS ||--o{ APPEAL_STATUS_HISTORY : records
 
@@ -388,6 +492,13 @@ erDiagram
     USERS ||--o{ AUDIT_LOGS : performs
     USERS ||--o{ NOTIFICATIONS : receives
     USERS ||--o{ VERIFICATION_CODES : verifies
+    USERS ||--o{ SESSIONS : owns
+    SYSTEM_SETTINGS ||--o{ SYSTEM_SETTING_VERSIONS : versions
+    USERS ||--o{ SYSTEM_SETTING_VERSIONS : changes
+    SYSTEM_SETTING_VERSIONS ||--o{ CHECKOUTS : appeal_window_snapshot
+    SYSTEM_SETTING_VERSIONS ||--o{ ORDER_ITEMS : commission_snapshot
+    SYSTEM_SETTING_VERSIONS ||--o{ DELIVERIES : delivery_fee_snapshot
+    SYSTEM_SETTING_VERSIONS ||--o{ SELLER_PAYOUTS : payout_mode_snapshot
     SELLER_PROFILES ||--o{ SELLER_VERIFICATION_RECORDS : submits
 ```
 
@@ -395,11 +506,9 @@ The diagram is a high-level representation. Some rules require additional backen
 
 ## 3.3 Core Transactional ERD
 
-The following focused ERD visualizes the product, checkout, stock reservation, shipment, commission, refund, and escrow flows. The detailed table specifications in this document remain authoritative.
-
-![Core transactional ERD](./mermaid-diagram-2026-12-20-171344.png)
-
-Mermaid source: [marketplace-core-erd.mmd](./marketplace-core-erd.mmd).
+The table specifications and Section 3.2 relationship diagram are authoritative.
+A separate core transactional diagram image/source is not present in the
+workspace; no additional visual artifact is assumed.
 
 ---
 
@@ -909,11 +1018,13 @@ One checkout can generate multiple seller-specific orders.
 | customer_id | BIGINT | FK, NOT NULL | Customer |
 | cart_id | BIGINT | FK, NULL | Source cart |
 | checkout_status | VARCHAR(30) | NOT NULL | Checkout status |
-| subtotal | NUMERIC(12,2) | NOT NULL | Total product amount |
+| subtotal | NUMERIC(12,2) | NOT NULL | Agreed discounted merchandise subtotal |
 | delivery_total | NUMERIC(12,2) | NOT NULL | Sum of shipment delivery fees |
 | commission_total | NUMERIC(12,2) | NOT NULL | Sum of item-level commission snapshots |
 | total_amount | NUMERIC(12,2) | NOT NULL | Total payable amount |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
+| appeal_window_hours | INTEGER | NOT NULL | Appeal-window length snapshotted for this customer order |
+| appeal_window_setting_version_id | BIGINT | FK, NOT NULL | Effective setting version snapshotted for this customer order |
 | payment_deadline | TIMESTAMPTZ | NOT NULL | Payment deadline |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
@@ -935,6 +1046,7 @@ Rules:
 - Each order belongs to one seller.
 - Checkout totals must equal the sum of seller orders.
 - `checkout.total_amount = checkout.subtotal + checkout.delivery_total`; commission is not an additional customer charge.
+- `checkout.subtotal` equals the sum of its agreed discounted merchandise amounts; the discount calculation/allocation policy remains unresolved.
 - `checkout.commission_total` equals the sum of seller-order commission totals.
 - Payment collection must be associated with the checkout.
 - Checkout creation and stock reservation must be transactional.
@@ -957,6 +1069,8 @@ Stores the individual products selected during checkout.
 | unit_price | NUMERIC(12,2) | NOT NULL | Price snapshot |
 | product_delivery_fee_type | VARCHAR(20) | NOT NULL | Product's free/fixed delivery setting snapshot |
 | product_delivery_fee | NUMERIC(12,2) | NOT NULL | Product's configured fee snapshot, not the charged shipment total |
+| delivery_fee_rule_version_id | BIGINT | FK, NOT NULL | Fee-calculation setting version applied at checkout |
+| calculated_delivery_fee | NUMERIC(12,2) | NOT NULL | This line's contribution under the applied rule |
 | line_subtotal | NUMERIC(12,2) | NOT NULL | Product amount |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 
@@ -966,6 +1080,7 @@ Rules:
 - Unit price must be positive.
 - `line_subtotal` must equal `quantity * unit_price`.
 - Configured delivery fee must be non-negative and must match the product's listing setting.
+- The fee-rule version and calculated line contribution are locked before payment and copied to the order item.
 - Shipment fees are totaled separately from product line subtotals.
 - Seller ownership must match the selected variant's product.
 - Purchase-time values must be preserved.
@@ -988,7 +1103,7 @@ Stores seller-specific orders created from customer checkouts.
 | seller_id | BIGINT | FK, NOT NULL | Responsible seller |
 | order_status | VARCHAR(30) | NOT NULL | Order status |
 | payment_status | VARCHAR(30) | NOT NULL | Payment status |
-| subtotal | NUMERIC(12,2) | NOT NULL | Product subtotal |
+| subtotal | NUMERIC(12,2) | NOT NULL | Agreed discounted merchandise subtotal |
 | delivery_total | NUMERIC(12,2) | NOT NULL | Delivery total |
 | commission_total | NUMERIC(12,2) | NOT NULL | Commission calculated from item snapshots |
 | total_amount | NUMERIC(12,2) | NOT NULL | Final amount |
@@ -1049,17 +1164,18 @@ Rules:
 2. Every order belongs to one checkout.
 3. Each order contains at least one order item.
 4. Orders from one checkout may belong to different sellers.
-5. `order.total_amount = order.subtotal + order.delivery_total`; commission is accounted for separately and is not added to the customer's amount due.
+5. `order.subtotal` equals the sum of its agreed discounted merchandise amounts. `order.total_amount = order.subtotal + order.delivery_total`; commission is accounted for separately and is not added to the customer's amount due.
 6. `order.delivery_total` equals the total actual fees on its shipments.
 7. `order.commission_total` equals the sum of its order-item commission amounts.
 8. Product prices, product delivery settings, shipment charges, and commission values must be preserved as purchase-time snapshots.
 9. Payment must be verified before the order is confirmed; all seller orders of a checkout are confirmed in the same transaction as the payment.
-10. Delivery confirmation must be recorded after all shipments for the order are delivered.
-11. The appeal window must follow the approved business policy: `appeal_window_hours` system setting (default 24).
-12. Seller payout must not be released while an applicable appeal is open.
-13. Payout eligibility must be separate from payment status.
-14. Order status changes must be recorded.
-15. Financial and order history must not be silently overwritten.
+10. A seller-specific order may have multiple shipments; each shipment has its own status, tracking, delivery confirmation, and fee calculation.
+11. `delivered_at` on the order is an aggregate timestamp set after all its shipments are customer-confirmed.
+12. The appeal-window length is snapshotted on the parent checkout from the effective `appeal_window_hours` setting; each shipment's deadline is based on its customer-confirmed delivery time. Under the per-shipment proposal, the seller order's `appeal_window_expires_at` is the latest shipment deadline.
+13. Seller payout must not be released while an applicable appeal is open or any applicable shipment appeal window remains active.
+14. Payout eligibility must be separate from payment status.
+15. Order status changes must be recorded.
+16. Financial and order history must not be silently overwritten.
 
 ## 9.2 `order_items`
 
@@ -1078,8 +1194,12 @@ Stores products purchased in an order.
 | unit_price | NUMERIC(12,2) | NOT NULL | Purchase price |
 | product_delivery_fee_type | VARCHAR(20) | NOT NULL | Product listing delivery setting snapshot |
 | product_delivery_fee | NUMERIC(12,2) | NOT NULL | Configured listing fee snapshot |
+| delivery_fee_rule_version_id | BIGINT | FK, NOT NULL | Fee-calculation setting version applied at checkout |
+| calculated_delivery_fee | NUMERIC(12,2) | NOT NULL | This line's calculated shipment-fee contribution |
 | line_subtotal | NUMERIC(12,2) | NOT NULL | Product subtotal |
-| commission_rate | NUMERIC(5,4) | NOT NULL, DEFAULT 0.0500, CHECK (commission_rate BETWEEN 0 AND 1) | Commission rate applied to this line; proposed default 5% |
+| discounted_merchandise_amount | NUMERIC(12,2) | NOT NULL, CHECK (discounted_merchandise_amount >= 0 AND discounted_merchandise_amount <= line_subtotal) | Discounted merchandise base used for commission |
+| commission_rate | NUMERIC(5,4) | NOT NULL, CHECK (commission_rate BETWEEN 0 AND 1) | Rate snapshot effective when the checkout was created |
+| commission_setting_version_id | BIGINT | FK, NOT NULL | Commission setting version applied at checkout |
 | commission_amount | NUMERIC(12,2) | NOT NULL, CHECK (commission_amount >= 0) | Commission amount snapshot for this line |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 
@@ -1089,8 +1209,11 @@ Rules:
 - Unit price must be greater than zero.
 - `line_subtotal` must equal `quantity * unit_price`.
 - Product delivery-setting snapshots must match the associated checkout item.
-- Commission rate and amount are snapshotted when the order is created; the rate must be between 0 and 1.
-- Commission amount is calculated from the line subtotal using the approved rounding policy.
+- The application must explicitly snapshot the rate effective when the checkout is created and its calculated amount on each order item; do not use a fixed database default.
+- Later system-setting changes apply only to new checkouts and must not modify existing order items or historical financial transactions.
+- Commission rate must be between 0 and 1.
+- The delivery-fee rule version and calculated line contribution are preserved with the order item.
+- Commission amount is calculated from `discounted_merchandise_amount`, excluding tax and delivery, using half-away-from-zero rounding to two decimal places.
 - Shipment fees are stored on deliveries and must not be duplicated on order items.
 - Snapshot information must remain available if the original product or variant changes.
 - Each order item must belong to the seller associated with its order.
@@ -1251,25 +1374,27 @@ Rules:
 4. Customer screenshots or redirects are not sufficient proof of payment.
 5. Duplicate provider notifications must be handled idempotently.
 6. Provider transaction references must be unique where supplied.
-7. Verified amount must match the expected checkout amount.
+7. A verified payment below the original checkout amount does not settle it. A payment above that amount preserves both original records and records the excess separately for a customer-requested, Admin-reviewed refund.
 8. Payment records must be preserved for auditing.
 9. Provider credentials must not be stored in plaintext.
 10. Successful payment does not mean seller payout is completed.
 11. `provider_transaction_id` must be unique when present (partial unique index).
 12. Payment confirmation, creation/confirmation of every seller order of the checkout, consumption of reservations and the escrow ledger journal for the payment happen in one database transaction, so a checkout is never left half-paid.
 13. A scheduled reconciliation job queries the provider for payments still `initiated` or `pending` after 5 minutes and settles or expires them.
-14. Every provider callback is stored raw (see 11.4) before it is processed; only the server-side provider verification result may mark a payment `successful`.
+14. Every provider callback is stored raw (see 11.5) before it is processed; only the server-side provider verification result may mark a payment `successful`.
 15. Payment status values are protected by a CHECK constraint.
 
 ## 11.2 `refunds`
 
-Stores provider refund attempts associated with an order and its original checkout payment.
+Stores provider refund attempts associated with an original checkout payment. Order-related refunds identify their order-item or shipment allocations; excess-payment refunds are checkout-level.
 
 | Field | PostgreSQL Type | Constraint | Description |
 |---|---|---|---|
 | refund_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Refund ID |
-| order_id | BIGINT | FK, NOT NULL | Seller-specific order being refunded |
+| checkout_id | BIGINT | FK, NOT NULL | Checkout that was paid |
+| order_id | BIGINT | FK, NULL | Seller-specific order; NULL for checkout-level excess refunds |
 | payment_id | BIGINT | FK, NOT NULL | Original checkout payment |
+| refund_scope | VARCHAR(30) | NOT NULL | Item, shipment-fee, order-cancellation, or checkout-overpayment refund |
 | refund_reference | VARCHAR(100) | UNIQUE, NOT NULL | Marketplace refund reference |
 | refund_amount | NUMERIC(12,2) | NOT NULL, CHECK (refund_amount > 0) | Total amount requested for this refund |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Refund currency |
@@ -1277,7 +1402,11 @@ Stores provider refund attempts associated with an order and its original checko
 | provider_refund_id | VARCHAR(150) | NULL | Provider refund reference |
 | idempotency_key | VARCHAR(150) | UNIQUE, NOT NULL | Duplicate prevention |
 | reason | TEXT | NOT NULL | Refund reason |
+| requested_by_user_id | BIGINT | FK, NULL | Customer or authorized user requesting the refund |
 | initiated_by_user_id | BIGINT | FK, NULL | Authorized initiator |
+| reviewed_by_user_id | BIGINT | FK, NULL | Admin who reviewed the request |
+| reviewed_at | TIMESTAMPTZ | NULL | Review time |
+| review_notes | TEXT | NULL | Review decision details |
 | failure_reason | TEXT | NULL | Failure explanation |
 | requested_at | TIMESTAMPTZ | DEFAULT NOW() | Request time |
 | processed_at | TIMESTAMPTZ | NULL | Completion time |
@@ -1294,11 +1423,14 @@ Refund statuses:
 
 Rules:
 
-- Each refund belongs to one seller-specific order and references the original payment for that order's checkout.
-- Refund item allocations must sum to `refund_amount`.
+- Each refund references the original checkout payment and checkout. `order_id` is NULL only for checkout-level refunds such as overpayment.
+- Item and shipment-fee allocations identify the affected order items or deliveries. Overpayment refunds have no item or shipment-fee allocation.
+- An overpayment refund requires a customer request and Admin review; the original checkout and payment amounts remain unchanged.
+- Refund item and shipment-fee allocations, when present, must reconcile to `refund_amount`.
 - Refund requests and provider callbacks must be idempotent.
 - Refund records must preserve provider references and failure details.
 - A refund must not exceed the remaining refundable amount for its order items; enforce this transactionally.
+- Excess refunds must not exceed the verified payment amount above the original checkout amount, less prior excess refunds.
 
 ## 11.3 `refund_items`
 
@@ -1310,6 +1442,8 @@ Allocates each refund to one or more order items.
 | refund_id | BIGINT | FK, NOT NULL | Parent refund |
 | order_item_id | BIGINT | FK, NOT NULL | Refunded order item |
 | refunded_quantity | INTEGER | NOT NULL, DEFAULT 0, CHECK (refunded_quantity >= 0) | Refunded units; zero for an amount-only adjustment |
+| refunded_merchandise_amount | NUMERIC(12,2) | NOT NULL, DEFAULT 0, CHECK (refunded_merchandise_amount >= 0) | Refunded discounted merchandise portion |
+| commission_reversed_amount | NUMERIC(12,2) | NOT NULL, DEFAULT 0, CHECK (commission_reversed_amount >= 0) | Commission reversal for this allocation |
 | refund_amount | NUMERIC(12,2) | NOT NULL, CHECK (refund_amount > 0) | Amount allocated to this item |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 
@@ -1320,9 +1454,29 @@ Rules:
 - Each allocation's order item must belong to the same order as its parent refund.
 - The sum of pending, processing, and successful allocations for an order item must not exceed its refundable balance.
 - Total refunded quantity for an order item must not exceed the purchased quantity.
+- Commission reversal is proportional to the refunded discounted merchandise amount and must never exceed the original order-item commission.
 - Repeated refund allocations for an item must be retained as separate records; do not overwrite refund history.
 
-## 11.4 `provider_webhook_events`
+## 11.4 `refund_delivery_items`
+
+Allocates a refund to one or more shipment delivery fees.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| refund_delivery_item_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Allocation ID |
+| refund_id | BIGINT | FK, NOT NULL | Parent refund |
+| delivery_id | BIGINT | FK, NOT NULL | Affected shipment |
+| refund_amount | NUMERIC(12,2) | NOT NULL, CHECK (refund_amount > 0) | Delivery-fee amount refunded |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Allocation time |
+
+Rules:
+
+- Unique constraint: `(refund_id, delivery_id)`.
+- Each shipment allocation must belong to the same seller order as the refund when `order_id` is set.
+- A shipment delivery fee may be refunded only when no item in that shipment has been delivered.
+- The sum of shipment and item allocations must reconcile to the refund amount; overpayment refunds instead reconcile against the verified excess payment.
+
+## 11.5 `provider_webhook_events`
 
 Stores every provider callback exactly as received so retries are deduplicated and evidence is preserved.
 
@@ -1347,29 +1501,31 @@ Rules:
 
 ## 12.1 `escrow_accounts`
 
-Stores seller-related escrow balances.
+Stores account identities for seller-related and platform escrow ledger postings.
 
 | Field | PostgreSQL Type | Constraint | Description |
 |---|---|---|---|
 | escrow_account_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Account ID |
-| account_type | VARCHAR(30) | NOT NULL, CHECK (account_type IN ('SELLER','PROVIDER_CLEARING','PLATFORM_COMMISSION','DELIVERY_PAYABLE')) | Seller account or platform account |
+| account_type | VARCHAR(30) | NOT NULL, CHECK (account_type IN ('SELLER','PROVIDER_CLEARING','PLATFORM_COMMISSION','DELIVERY_PAYABLE','CUSTOMER_REFUND_PAYABLE')) | Seller account or platform account |
 | seller_id | BIGINT | FK, NULL, UNIQUE per currency | Seller (required for SELLER accounts, NULL for platform accounts) |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
-| held_balance | NUMERIC(12,2) | DEFAULT 0 | Funds currently held |
-| eligible_balance | NUMERIC(12,2) | DEFAULT 0 | Funds eligible for payout |
-| paid_balance | NUMERIC(12,2) | DEFAULT 0 | Historical paid total |
 | account_status | VARCHAR(30) | NOT NULL | Account status |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
 
 Rules:
 
-- Monetary balances must never be negative.
-- Balance updates must occur through financial transactions.
-- Account balances must reconcile with escrow transaction records.
-- A balance field is a maintained summary, not the sole financial source of truth.
-- Platform accounts (`PROVIDER_CLEARING`, `PLATFORM_COMMISSION`, `DELIVERY_PAYABLE`) exist so every payment, commission, delivery fee, release, refund and payout has both sides recorded.
-- Seller balances have `CHECK (balance >= 0)`; because every posting locks the account row, two concurrent payouts can never overdraw a seller.
+- Do not store mutable balance columns or cached balance summaries on
+  `escrow_accounts`. Account and balance-bucket balances are derived from the
+  immutable `escrow_transactions` entries.
+- The ledger is the financial source of truth. Balance reads must aggregate
+  posted entries according to the applicable account/bucket debit-credit
+  convention; the convention and transaction-type posting rules must be
+  documented before financial workflows are implemented.
+- Platform accounts (`PROVIDER_CLEARING`, `PLATFORM_COMMISSION`, `DELIVERY_PAYABLE`, `CUSTOMER_REFUND_PAYABLE`) exist so every payment, commission, delivery fee, excess-payment liability, refund and payout has both sides recorded.
+- Payout eligibility and available amounts must be calculated from ledger
+  entries and the approved payout eligibility rules. Do not use a mutable
+  `balance` field as the source of truth.
 
 ## 12.2 `escrow_transactions`
 
@@ -1380,13 +1536,14 @@ Records financial movements in escrow.
 | escrow_transaction_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Transaction ID |
 | escrow_account_id | BIGINT | FK, NOT NULL | Escrow account |
 | payment_id | BIGINT | FK, NULL | Source payment |
+| checkout_id | BIGINT | FK, NULL | Related customer checkout |
 | order_id | BIGINT | FK, NULL | Related order |
 | seller_payout_id | BIGINT | FK, NULL | Related payout |
 | refund_id | BIGINT | FK, NULL | Related refund |
 | transaction_type | VARCHAR(40) | NOT NULL | Transaction type |
 | journal_reference | VARCHAR(120) | NOT NULL | Groups all balanced entries of one financial event |
 | direction | CHAR(1) | NOT NULL, CHECK (direction IN ('D','C')) | Debit or credit |
-| balance_bucket | VARCHAR(30) | NOT NULL | held, eligible, paid, provider_clearing, platform_commission or delivery_payable |
+| balance_bucket | VARCHAR(30) | NOT NULL | held, eligible, paid, provider_clearing, platform_commission, delivery_payable or customer_refund_payable |
 | amount | NUMERIC(12,2) | NOT NULL, CHECK (amount > 0) | Amount |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
 | reference_number | VARCHAR(120) | UNIQUE, NOT NULL | Reference |
@@ -1401,6 +1558,8 @@ Transaction types:
 - funds_released
 - funds_adjusted
 - funds_refunded
+- overpayment_received
+- overpayment_refunded
 - payout_reserved
 - payout_completed
 - payout_reversed
@@ -1410,8 +1569,9 @@ Rules:
 - Financial transactions must be immutable: UPDATE, DELETE and TRUNCATE are blocked by triggers and revoked from the application role.
 - Double-entry rule: all entries sharing a `journal_reference` must have debits equal to credits, enforced by a deferred constraint trigger at COMMIT, with at least two entries per journal.
 - Postings are retry-safe: `reference_number` is derived from the business event (for example `payment:<id>`, `release:<order_id>`, `payout:<payout_id>`, `refund:<refund_id>`) and is unique.
-- Money flow: payment received (debit provider clearing; credit seller held, platform commission, delivery payable); release after the appeal window (debit held; credit eligible); payout (debit eligible; credit provider clearing); refund (debit held and commission reversal; credit provider clearing).
-- A nightly reconciliation job compares every account balance with the sum of its entries and alerts on any difference.
+- Money flow: payment received (debit provider clearing; credit seller held, platform commission, delivery payable, and any customer-refund payable excess); release after the applicable appeal windows (debit held; credit eligible); payout (debit eligible; credit provider clearing); refund (debit held and commission reversal or customer-refund payable; credit provider clearing).
+- A nightly reconciliation job derives account and bucket balances from
+  `escrow_transactions` and verifies journal balance and posting integrity.
 - Corrections must use compensating transactions.
 - Escrow transactions must have valid references.
 - Transactions must be processed atomically.
@@ -1434,9 +1594,15 @@ Stores seller payout requests and processing records.
 | payout_reference | VARCHAR(120) | UNIQUE, NOT NULL | Payout reference |
 | amount | NUMERIC(12,2) | NOT NULL | Payout amount |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Currency |
+| payout_mode | VARCHAR(20) | NOT NULL | Manual or automatic mode snapshot |
+| payout_mode_setting_version_id | BIGINT | FK, NOT NULL | Active payout-mode setting version |
 | payout_method | VARCHAR(40) | NOT NULL | Payout method |
 | payout_status | VARCHAR(30) | NOT NULL | Payout status |
+| idempotency_key | VARCHAR(150) | UNIQUE, NOT NULL | Duplicate payout prevention |
 | provider_reference | VARCHAR(150) | NULL | External reference |
+| initiated_by_user_id | BIGINT | FK, NULL | Admin initiator for manual payout; NULL for system initiation |
+| verified_by_user_id | BIGINT | FK, NULL | Verifier for manual payout |
+| verified_at | TIMESTAMPTZ | NULL | Time payout completion was verified |
 | failure_reason | TEXT | NULL | Failure reason |
 | requested_at | TIMESTAMPTZ | DEFAULT NOW() | Request time |
 | processed_at | TIMESTAMPTZ | NULL | Processing time |
@@ -1450,7 +1616,7 @@ Payout statuses:
 - under_review
 - approved
 - processing
-- completed
+- paid
 - failed
 - rejected
 - reversed
@@ -1460,10 +1626,12 @@ Rules:
 - Payout amount must be positive.
 - Seller payout must be supported by eligible escrow funds.
 - Payout amount equals the sum of its `payout_items` (13.3).
-- Payout mode is a system setting: `manual` (an Admin pays through Telebirr and records the provider reference) until written Telebirr confirmation of seller disbursement and the legal check on holding funds are obtained; then `automatic`.
+- The Owner configures the active payout mode. The selected mode and setting version are snapshotted on each payout and do not change historical payouts.
+- Manual payout: an Admin reviews eligible balances, initiates the transfer, records the payment reference, and marks the payout paid only after verification.
+- Automatic payout: available only after a supported provider integration reliably checks eligibility, prevents duplicate payouts, reconciles confirmations, and records the transactions in the ledger.
 - Open appeals must block release of affected funds.
 - Payout requests must be auditable.
-- Completed payouts must not be silently edited.
+    - A payout is marked `paid` only after verification; paid payouts must not be silently edited.
 - Failed payouts must preserve their failure information.
 - Seller payout status must be visible to the relevant seller.
 
@@ -1518,6 +1686,7 @@ Stores shipment information and the actual delivery charge for each shipment.
 | seller_id | BIGINT | FK, NOT NULL | Responsible seller |
 | delivery_fee_type | VARCHAR(20) | NOT NULL, CHECK (delivery_fee_type IN ('free', 'fixed')) | Shipment fee type |
 | delivery_fee | NUMERIC(12,2) | NOT NULL, CHECK (delivery_fee >= 0) | Actual charge for this shipment |
+| delivery_fee_rule_version_id | BIGINT | FK, NOT NULL | Fee-calculation setting version applied to the shipment |
 | currency | VARCHAR(3) | DEFAULT 'ETB' | Shipment fee currency |
 | delivery_model | VARCHAR(40) | NOT NULL | Delivery model |
 | delivery_method | VARCHAR(40) | NULL | Delivery method |
@@ -1527,6 +1696,9 @@ Stores shipment information and the actual delivery charge for each shipment.
 | delivery_status | VARCHAR(30) | NOT NULL | Delivery status |
 | dispatched_at | TIMESTAMPTZ | NULL | Dispatch time |
 | delivered_at | TIMESTAMPTZ | NULL | Delivery time |
+| delivery_confirmation_method | VARCHAR(20) | NULL | Customer OTP or in-app confirmation |
+| delivery_confirmed_by_user_id | BIGINT | FK, NULL | Customer who confirmed receipt |
+| appeal_window_expires_at | TIMESTAMPTZ | NULL | Shipment-specific deadline, based on the order's snapshotted appeal window |
 | delivery_notes | TEXT | NULL | Additional information |
 | created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
 | updated_at | TIMESTAMPTZ | DEFAULT NOW() | Last update |
@@ -1559,18 +1731,22 @@ Rules:
 
 - One shipment belongs to one seller-specific order; a seller-specific order may have multiple shipments.
 - A shipment contains order items through `delivery_items`.
-- A shipment delivery fee is charged once for that shipment, not once for every item in it.
+- Store one shipment-level delivery fee, calculated by summing the delivery
+  fees for its items; free-delivery items contribute zero.
 - Free shipment delivery requires `delivery_fee_type = 'free'` and `delivery_fee = 0`; fixed shipment delivery requires `delivery_fee_type = 'fixed'` and `delivery_fee > 0`.
 - Combined field check: `CHECK ((delivery_fee_type = 'free' AND delivery_fee = 0) OR (delivery_fee_type = 'fixed' AND delivery_fee > 0))`.
 - The order's `delivery_total` equals the sum of its shipment fees; the checkout's `delivery_total` equals the sum of its seller orders' shipment fees.
-- The actual shipment fee must be established before the customer pays and preserved as a snapshot.
+- The actual shipment fee, shipment contents, and applied fee-rule version must be established before payment and preserved as snapshots. Do not silently change a paid shipment; an unfulfillable agreed order follows cancellation/refund workflow.
 - Only authorized parties may manage delivery information.
 - Seller-managed delivery is controlled by the responsible seller.
 - Platform-coordinated delivery is controlled by authorized platform personnel.
 - Partner-courier delivery must reference the assigned courier provider.
 - Delivery status changes must be recorded.
 - Delivery model, product listing delivery setting, and actual shipment fee are separate concepts.
-- Default shipment fee rule: `0` if every item in the shipment is free-delivery; otherwise the highest fixed fee among the items (see 1.4).
+- Owner-approved initial shipment fee rule: sum the delivery fee of all items
+  in the shipment; free-delivery items contribute zero. The Owner can change
+  the versioned rule, including shipment-, item-, or quantity-based modes. The
+  exact formulas for alternate modes remain unresolved.
 
 ## 14.2 `delivery_items`
 
@@ -1651,8 +1827,9 @@ Rules:
 - Used OTPs cannot be reused.
 - OTP verification must match the correct customer and delivery.
 - Delivery confirmation must be recorded transactionally.
-- The OTP is generated for the customer and shown only to the customer; delivery is confirmed only when the OTP is entered by the delivering party or the customer confirms receipt in the app. A seller can never confirm delivery without the customer's OTP or confirmation, because confirmation starts the appeal clock and the payout path.
-- A courier-dispatched order that is never confirmed is auto-confirmed after `auto_confirm_delivery_days` (default 7) by a scheduled job.
+- The OTP is generated for the customer and shown only to the customer; delivery is confirmed only when the customer confirms receipt through OTP or in-app confirmation. A seller or courier cannot confirm delivery on the customer's behalf.
+- `delivered_at` is set only by that manual customer confirmation. There is no automatic delivery confirmation after a fixed period.
+- Each shipment's appeal clock starts at its `delivered_at` and uses the order's snapshotted appeal-window length (approved 2026-12-21); the aggregate payout gate opens only when every shipment's window has elapsed with no open appeal.
 
 ---
 
@@ -1666,6 +1843,7 @@ Stores customer appeals related to orders and delivery.
 |---|---|---|---|
 | appeal_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Appeal ID |
 | order_id | BIGINT | FK, NOT NULL | Related order |
+| delivery_id | BIGINT | FK, NULL | Related shipment, when the appeal concerns a shipment |
 | customer_id | BIGINT | FK, NOT NULL | Appealing customer |
 | seller_id | BIGINT | FK, NOT NULL | Related seller |
 | appeal_number | VARCHAR(40) | UNIQUE, NOT NULL | Appeal reference |
@@ -1704,22 +1882,40 @@ Resolution types:
 - refund
 - partial_refund
 - replacement
-- seller_resolution
+- release_to_seller
 - rejected
 
 Rules:
 
 - The appeal must belong to the customer who placed the order.
 - The appeal must reference the correct seller.
+- Each appeal must identify the relevant shipment, order item(s), or both. Item-specific targets are stored in `appeal_items`.
 - The appeal must follow the approved submission window.
 - Disputed funds must be held according to the approved financial policy.
 - Appeal decisions must be recorded.
 - Appeal resolution must trigger the appropriate escrow and payout updates.
-- Only one open appeal per order: partial unique index on `order_id` where `appeal_status IN ('submitted','under_review','awaiting_information')`.
+- Existing proposal: only one open appeal per seller-specific order, enforced by a partial unique index on `order_id` where `appeal_status IN ('submitted','under_review','awaiting_information')`. Confirm whether separate open appeals per shipment are required.
 - `disputed_amount` must be zero or greater and cannot exceed the order total.
 - Only authorized personnel may resolve an appeal.
 
-## 15.2 `appeal_evidence`
+## 15.2 `appeal_items`
+
+Associates an appeal with each affected order item.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| appeal_item_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Association ID |
+| appeal_id | BIGINT | FK, NOT NULL | Related appeal |
+| order_item_id | BIGINT | FK, NOT NULL | Affected order item |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Association time |
+
+Rules:
+
+- Unique constraint: `(appeal_id, order_item_id)`.
+- Each item must belong to the appeal's seller-specific order; if a shipment is also identified, the item must be assigned to that shipment.
+- An appeal must identify at least one shipment or one order item. Enforce the cross-table requirement transactionally.
+
+## 15.3 `appeal_evidence`
 
 Stores evidence references submitted for appeals.
 
@@ -1740,7 +1936,7 @@ Rules:
 - Evidence references must not expose private files publicly.
 - Evidence records must not be silently deleted during an active dispute.
 
-## 15.3 `appeal_status_history`
+## 15.4 `appeal_status_history`
 
 Records appeal status changes.
 
@@ -2036,6 +2232,98 @@ Notification types may include:
 - governance_update
 
 The Owner must receive notifications about Super Admin governance operations.
+
+## 19.3 `system_settings`
+
+Stores the registry and type information for versioned business settings. It
+does not store credentials or other secrets.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| system_setting_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Setting ID |
+| setting_key | VARCHAR(100) | UNIQUE, NOT NULL | Stable setting identifier |
+| value_type | VARCHAR(20) | NOT NULL | Expected JSON value type |
+| description | TEXT | NOT NULL | Purpose and valid range |
+| created_at | TIMESTAMPTZ | DEFAULT NOW() | Creation time |
+
+Supported `value_type` values are `integer`, `decimal`, `boolean`, `string`,
+and `json`. The value stored for each version must match the registered type.
+T-03 adds the allowed-type check, version index, and a trigger to validate the
+JSON value against the registry type.
+
+## 19.4 `system_setting_versions`
+
+Stores an append-only history of setting values, including scheduled changes.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| setting_version_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Version ID |
+| system_setting_id | BIGINT | FK, NOT NULL | Setting definition |
+| setting_value | JSONB | NOT NULL | Typed value for this version |
+| effective_from | TIMESTAMPTZ | NOT NULL | Time this value takes effect |
+| recorded_at | TIMESTAMPTZ | DEFAULT NOW() | Time the version was recorded |
+| changed_by_user_id | BIGINT | FK, NULL | User who made the change; NULL for seeds/system changes |
+| change_source | VARCHAR(20) | NOT NULL | `seed`, `user`, or `system` |
+| change_reason | TEXT | NOT NULL | Reason for the change |
+
+Rules:
+
+- The effective value at time `t` is the version with the greatest
+  `effective_from` that is less than or equal to `t`.
+- A unique constraint on `(system_setting_id, effective_from)` prevents
+  ambiguous versions. T-03 implements this constraint.
+- Owner-approved changes take effect now or at a future time; they cannot be
+  backdated. A correction is a new, audited version rather than an edit to
+  prior history.
+- Versions are append-only. Corrections create a new version; existing
+  versions must not be updated or deleted by the application.
+- User-initiated setting changes require `changed_by_user_id` and record
+  `recorded_at`; seed/system versions may have a NULL actor. Setting updates and their
+  audit-log event are committed in one transaction.
+- The backend always authorizes the Owner and enforces any active
+  `system_setting_role_permissions` delegation for other roles.
+- The application validates that each JSON value matches `value_type` and the
+  setting's allowed range. Passwords, payment credentials, API keys, and all
+  other secrets are prohibited.
+- A setting update cannot rewrite an existing order, payment, payout, or
+  financial journal. Applicable setting versions and calculated snapshots are
+  retained on those records.
+- Initial versions are seeded by T-03 with `change_source = 'seed'`.
+
+## 19.5 `system_setting_role_permissions`
+
+Records which roles the Owner has authorized to edit each setting. The
+presence of an unrevoked row grants the delegated permission; backend checks
+are required on every write.
+
+| Field | PostgreSQL Type | Constraint | Description |
+|---|---|---|---|
+| setting_role_permission_id | BIGINT | PK, GENERATED ALWAYS AS IDENTITY | Permission record |
+| system_setting_id | BIGINT | FK, NOT NULL | Setting |
+| role_id | BIGINT | FK, NOT NULL | Authorized role |
+| granted_by_user_id | BIGINT | FK, NOT NULL | Owner who delegated the permission |
+| granted_at | TIMESTAMPTZ | DEFAULT NOW() | Grant time |
+| revoked_by_user_id | BIGINT | FK, NULL | Owner who revoked the permission |
+| revoked_at | TIMESTAMPTZ | NULL | Revocation time |
+
+Rules:
+
+- Only the Owner may grant or revoke setting-edit delegations.
+- A partial unique index prevents duplicate active `(system_setting_id,
+  role_id)` grants.
+- Delegations and revocations are audit logged. The Owner remains authorized
+  regardless of delegated rows.
+
+Initial settings and approval state:
+
+| `setting_key` | Type | Initial value | Decision |
+|---|---|---|---|
+| `appeal_window_hours` | integer | `24` | Owner-approved initial appeal window |
+| `reservation_ttl_minutes` | integer | `15` | Owner-approved |
+| `max_open_checkouts` | integer | `3` | Owner-approved |
+| `commission_rate` | decimal | `0.0500` | Owner-approved initial proposed rate |
+| `delivery_fee_calculation_rule` | string | `sum_item_fees` | Owner-approved initial rule; alternate formulas pending definition |
+| `payout_mode` | string | Not seeded until configured | Manual and automatic are supported modes; automatic activation requires reliable provider support |
 
 ---
 
@@ -2343,6 +2631,10 @@ The complete operation must be transactional to prevent partially created orders
 10. Customer and sellers receive notifications.
 
 Duplicate payment notifications must not cause duplicate financial transactions.
+If the verified amount exceeds the checkout total, preserve both recorded
+amounts, post the excess to the customer-refund-payable ledger account, and
+allow a customer-requested refund after Admin review. Never increase the
+original order or checkout total.
 
 ## 23.7 Payment Expiration
 
@@ -2377,16 +2669,20 @@ Tables:
 
 ## 23.9 Customer Confirms Delivery
 
-1. System generates a delivery confirmation OTP for a shipment.
-2. OTP is sent to the customer's verified phone.
-3. Seller or authorized delivery personnel completes the shipment handover.
-4. Customer provides the OTP.
-5. Backend verifies the OTP.
-6. The shipment becomes delivered.
-7. When every shipment for the seller order is delivered, the order receives its delivery confirmation timestamp.
-8. The 24-hour appeal window is calculated from that order timestamp.
-9. Shipment and order status histories are recorded.
-10. Customer and seller receive notifications.
+1. The system issues a delivery confirmation OTP to the customer, or presents in-app confirmation.
+2. Seller or authorized delivery personnel completes the shipment handover.
+3. The customer confirms receipt using the OTP or in-app confirmation.
+4. The backend verifies the confirmation and records the customer, method, and `delivered_at` for that shipment.
+5. The shipment-specific appeal deadline is recorded using the appeal-window length snapshotted on the order.
+6. When every shipment for the seller order is customer-confirmed, the order receives its aggregate delivery timestamp.
+7. Shipment and order status histories are recorded.
+8. Customer and seller receive notifications.
+
+The confirmation event is the start of the 24-hour appeal clock. The current
+approved rule applies a separate clock to each shipment; the seller order's
+payout gate opens only when every shipment's appeal window has elapsed with no
+open appeal. No scheduled job may confirm
+delivery automatically.
 
 Tables:
 
@@ -2400,21 +2696,20 @@ Tables:
 
 ## 23.10 Customer Submits an Appeal
 
-1. Customer opens an eligible order.
-2. Backend verifies order ownership.
-3. Backend checks the appeal submission window.
-4. Customer selects an appeal reason.
-5. Customer submits an explanation.
-6. Customer may submit supporting evidence.
-7. Appeal record is created.
-8. Appeal status becomes submitted.
-9. Relevant disputed funds are held.
-10. Authorized personnel receive a notification.
-11. Appeal status history is recorded.
+1. Customer opens an eligible shipment or order item.
+2. Backend verifies order ownership and the applicable appeal deadline.
+3. Customer selects an appeal reason and identifies the affected shipment, order item(s), or both.
+4. Customer submits an explanation and optional supporting evidence.
+5. Appeal and target-association records are created.
+6. Appeal status becomes submitted.
+7. Relevant disputed funds are held.
+8. Authorized personnel receive a notification.
+9. Appeal status history is recorded.
 
 Tables:
 
 - `order_appeals`
+- `appeal_items`
 - `appeal_evidence`
 - `appeal_status_history`
 - `orders`
@@ -2427,7 +2722,7 @@ Tables:
 2. Customer and seller evidence is evaluated.
 3. Resolution is recorded.
 4. Appeal status changes.
-5. Any refund is allocated to the affected order item(s) and submitted to the original payment provider.
+5. Any refund is allocated to the affected order item(s), shipment delivery fee(s), or checkout overpayment and submitted to the original payment provider.
 6. Refund status and provider result are recorded.
 7. Escrow transactions are updated.
 8. Payout eligibility is recalculated.
@@ -2438,8 +2733,10 @@ Tables:
 
 - `order_appeals`
 - `appeal_status_history`
+- `appeal_items`
 - `refunds`
 - `refund_items`
+- `refund_delivery_items`
 - `payments`
 - `escrow_transactions`
 - `audit_logs`
@@ -2575,6 +2872,7 @@ Tables:
 - Multi-seller checkout must generate separate seller-specific orders.
 - Checkout totals must equal the sum of its seller orders.
 - Checkout amount due equals product subtotal plus actual shipment fees; commission is not added to the customer's amount due.
+- Shipment contents, fee-rule version, calculated shipment fees, and agreed order amount are locked before payment.
 - Purchase-time product information must be preserved.
 - Stock must be checked and reserved when checkout is created.
 - Overselling must be prevented.
@@ -2584,10 +2882,13 @@ Tables:
 
 - Payment confirmation must be provider-verified.
 - Duplicate payment notifications must be handled idempotently.
-- Payment amount must match checkout amount.
+- An underpayment does not settle a checkout; an overpayment never changes the agreed checkout or order amount.
+- Excess-payment refunds are customer-requested, reviewed and processed by an Admin, and recorded as separate financial-ledger transactions.
 - Financial records must preserve transaction history.
-- Refunds must allocate amounts to order items and must not exceed the remaining refundable balance.
+- Refunds must identify affected order items or shipments; checkout-level overpayment refunds identify the checkout and payment.
+- Refunds must not exceed the remaining refundable item, shipment-fee, or overpayment balance.
 - Commission rate and amount must be snapshotted for each order item.
+- Commission is calculated on discounted merchandise amount, excluding tax and delivery, using half-away-from-zero rounding to two decimal places.
 - Customer payment and seller payout must remain separate.
 - Seller payout must not exceed eligible funds.
 - Open appeals must block release of the disputed funds.
@@ -2602,7 +2903,8 @@ Tables:
 - The order is delivered only after all of its shipments are delivered.
 - Delivery model must be valid.
 - Partner-courier deliveries must reference an approved courier.
-- Delivery confirmation requires a valid OTP.
+- Delivery confirmation requires customer OTP or in-app confirmation; there is no automatic delivery confirmation.
+- Each shipment has its own delivery status, tracking reference, confirmation record, and calculated fee.
 - OTPs must be hashed and expire.
 - Used OTPs must not be reusable.
 - Delivery status changes must be recorded.
@@ -2612,7 +2914,7 @@ Tables:
 - Appeals must reference valid orders.
 - Only the customer who owns the order may submit its appeal.
 - Appeal submission must follow the approved time window.
-- For split shipments, the draft starts the order's appeal window after all shipments are delivered; confirm this rule before implementation.
+- The appeal clock starts when the customer confirms a shipment through OTP or in-app confirmation. The 24-hour window applies per shipment (approved 2026-12-21); the order-level payout gate opens only when every shipment's window has elapsed with no open appeal.
 - Evidence access must be restricted.
 - Appeal decisions must be recorded.
 - Financial consequences must be processed transactionally.
@@ -2666,7 +2968,10 @@ A completed financial transaction must not be overwritten to represent a differe
 
 If a transaction must be corrected, a new compensating transaction must be created.
 
-The escrow account's balance fields should be reconciled against its transaction history.
+Escrow account and bucket balances are computed from immutable
+`escrow_transactions`; no mutable balance columns are stored on
+`escrow_accounts`. Reconciliation verifies the derived balances and journal
+integrity against the transaction history.
 
 ## 25.2 Concurrency Control
 
@@ -2684,7 +2989,7 @@ Additional concurrency and reliability rules:
 
 - Variants are reserved in ascending `variant_id` order with one guarded atomic update each (see 10.2).
 - Notifications, emails and SMS are created as outbox rows inside the same transaction as the business event and delivered by the worker with retries, so no event is lost or sent for a rolled-back transaction.
-- Scheduled and queued work (reservation expiry, payment reconciliation, auto-confirm delivery, payout eligibility, ledger reconciliation, notification delivery, video processing) runs in a separate worker process; every job is idempotent.
+- Scheduled and queued work (reservation expiry, payment reconciliation, payout eligibility, ledger reconciliation, notification delivery, video processing) runs in a separate worker process; every job is idempotent. Delivery is never auto-confirmed.
 
 ---
 
@@ -2716,8 +3021,10 @@ Additional concurrency and reliability rules:
 | payments | checkout_id | Payment lookup |
 | payments | merchant_reference | Payment verification |
 | refunds | order_id | Order refund history |
+| refunds | checkout_id | Checkout-level refund history |
 | refunds | payment_id | Original payment lookup |
 | refund_items | order_item_id | Item refund history |
+| refund_delivery_items | delivery_id | Shipment-fee refund history |
 | escrow_transactions | escrow_account_id | Financial history |
 | escrow_transactions | order_id | Order financial history |
 | seller_payouts | seller_id | Seller payout history |
@@ -2726,11 +3033,15 @@ Additional concurrency and reliability rules:
 | stock_movements | reservation_id | Reservation movement history |
 | stock_reservations | checkout_id | Checkout reservations |
 | deliveries | order_id | Delivery lookup |
+| deliveries | appeal_window_expires_at WHERE delivery_status = 'delivered' | Per-shipment appeal deadline and payout processing |
 | delivery_items | delivery_id | Shipment contents |
 | delivery_items | order_item_id | Item shipment lookup |
 | delivery_status_history | delivery_id | Delivery history |
 | order_appeals | order_id | Appeal lookup |
 | order_appeals | appeal_status | Appeal processing |
+| appeal_items | order_item_id | Item-scoped appeal lookup |
+| system_setting_versions | (system_setting_id, effective_from DESC) | Effective-dated setting resolution |
+| system_setting_role_permissions | (system_setting_id, role_id) WHERE revoked_at IS NULL | Backend setting-edit authorization |
 | chat_conversations | customer_id | Customer conversations |
 | chat_conversations | seller_id | Seller conversations |
 | chat_messages | conversation_id | Conversation messages |
@@ -2763,6 +3074,7 @@ Partial unique indexes should enforce:
 - One active escrow account per seller and currency, if the account model uses that rule.
 - One open appeal per order.
 - One active payout item per order.
+- One active setting-edit permission per setting and role.
 
 Additional indexes must be selected based on actual query patterns and performance testing.
 
@@ -2888,26 +3200,32 @@ Private documents and chat attachments must not be exposed through unrestricted 
 
 This document defines the review-ready ERD and database schema draft for the Ethiopian Cultural Marketplace.
 
-Version 1.4 proposes a schema that supports:
+Version 1.4 proposes a schema aligned with:
 
-1. Project Scope Version 1.0.
-2. Marketplace FR/NFR Version 1.4, subject to final requirement-by-requirement verification.
+1. Project Scope Version 1.1 as complementary scope, pending final Owner approval.
+2. SRS Version 1.4 as the proposed requirements baseline, pending final Owner approval.
 3. Five-role permission and governance structure.
 4. Multi-seller checkout.
 5. Product images and short-form videos.
 6. Product and video moderation.
 7. Customer-seller chat and moderation.
-8. Customer appeals and disputes.
+8. Customer appeals and disputes scoped to shipments and order items.
 9. Telebirr payment processing.
 10. Escrow management.
-11. Seller payout processing.
-12. Shipment-level delivery fees, with listing-level delivery choices retained as snapshots.
+11. Owner-configured manual and automatic payout modes, subject to provider readiness.
+12. Split shipments and shipment-level delivery fees with versioned fee-rule snapshots.
 13. Checkout-time stock reservations.
-14. A proposed 5% item-level commission snapshot.
-15. Item-allocated refunds.
-16. Delivery confirmation, financial and administrative auditing, and Owner recovery and succession.
+14. A configurable 5% proposed item-level commission snapshot and proportional reversals.
+15. Item-, shipment-, and checkout-level refunds, including overpayment handling.
+16. Secret-free effective-dated settings with role permissions and append-only history.
+17. Manual customer delivery confirmation without automatic confirmation.
+18. Financial and administrative auditing, and Owner recovery and succession.
 
 **Document Version:** 1.4 – Review-Ready Database Design Draft  
 **Status:** Review Draft – Pending Approval of Listed Assumptions
 
-**Next Development Document:** PostgreSQL Database Implementation Script, including table creation, primary keys, foreign keys, constraints, indexes, triggers, transaction-supporting structures, and initial role and permission records.
+**Next Development Document:** T-02 Database Schema and Migrations
+(`backend/foundation/database-migrations.md`). Implementation migrations may
+begin only after the remaining policy questions are approved or deferred, the
+SRS receives final approval, and T-01 migration tooling and an isolated test
+database are available.look and consider you are pro level designer then fix it

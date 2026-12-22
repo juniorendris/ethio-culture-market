@@ -1,11 +1,14 @@
-# T-07 — Frontend Foundation
+# Frontend Project Foundation — T-06
 
 **Project:** Ethiopian Cultural Marketplace  
-**Milestone:** 1 — Project Foundation and Authentication  
-**Task ID:** T-07  
-**Version:** 1.1  
-**Status:** Planned — Design Proposal  
-**Priority:** High
+**Milestone:** 1 — Project Foundation and Architecture  
+**Task ID:** T-06  
+**Task Name:** Frontend Project Foundation  
+**Version:** 1.0  
+**Status:** Architecture Clarification — Implementation Pending Approval  
+**Priority:** High  
+**Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
+**Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
 ## 1. Objective
 
@@ -61,13 +64,14 @@ frontend/
 │   │   ├── admin/
 │   │   ├── super-admin/
 │   │   └── owner/
+│   ├── libs/
+│   │   ├── axios.js
+│   │   └── queryClient.js
+│   ├── api/
 │   ├── hooks/
 │   ├── layouts/
 │   ├── pages/
 │   ├── routes/
-│   ├── services/
-│   │   ├── api/
-│   │   └── queries/
 │   ├── providers/
 │   ├── utils/
 │   ├── App.jsx
@@ -83,6 +87,50 @@ frontend/
 
 The structure is a starting convention. Additional files and folders may be introduced as individual frontend features are implemented.
 
+### 3.2 Shared Architecture Clarification
+
+T-06 uses three clearly separated shared directories:
+
+```text
+src/
+├── libs/
+│   ├── axios.js
+│   └── queryClient.js
+├── api/
+└── hooks/
+```
+
+**Responsibilities**
+
+- `src/libs/` contains shared external-library configurations and instances.
+  Configure Axios and TanStack Query once in this directory.
+- `src/api/` contains feature-organized backend communication functions.
+  API functions must reuse the shared Axios instance from `src/libs/axios.js`.
+- `src/hooks/` contains reusable React Hooks. Server-state hooks must use the
+  shared TanStack Query client and call feature API functions. Local UI hooks
+  must be created only when they provide clear reuse.
+
+The required call flow is:
+
+```text
+React Page or Component
+        ↓
+React Hook
+        ↓
+API Function
+        ↓
+Axios Instance
+        ↓
+Backend API
+```
+
+Presentation components must not contain direct HTTP request logic. Feature
+components and business logic remain inside `src/features/` where appropriate.
+Do not create duplicate Axios clients or duplicate TanStack Query clients.
+
+This clarification supplements T-06; it does not authorize implementation.
+Implementation begins only after explicit approval.
+
 ### 3.1 Directory Responsibilities
 
 | Directory | Responsibility |
@@ -92,12 +140,12 @@ The structure is a starting convention. Additional files and folders may be intr
 | `components/layout/` | Shared navigation and layout components |
 | `components/ui/` | Reusable interface elements |
 | `features/` | Feature-specific components and logic |
+| `libs/` | Shared external-library instances and configuration |
+| `api/` | Feature-organized backend API communication functions |
 | `hooks/` | Shared reusable React Hooks |
 | `layouts/` | Page layout components |
 | `pages/` | Route-level page components |
 | `routes/` | Route definitions and route configuration |
-| `services/api/` | Axios client and API service functions |
-| `services/queries/` | Shared TanStack Query configuration and query utilities |
 | `providers/` | Application-wide React providers |
 | `utils/` | Shared helper functions |
 
@@ -133,7 +181,7 @@ The initial feature directories must support:
 - Super Admin.
 - Owner.
 
-Each feature may contain its own components, hooks, services, and page-related logic as development progresses.
+Each feature may contain its own components, hooks, API-facing helpers, and page-related logic as development progresses.
 
 Feature separation must not be treated as a security boundary. Backend authorization remains responsible for enforcing permissions.
 
@@ -157,9 +205,9 @@ Do not create unnecessary custom hooks for logic that is simpler and clearer ins
 
 Create a centralized Axios instance.
 
-Suggested file:
+Required file:
 
-`src/services/api/axiosClient.js`
+`src/libs/axios.js`
 
 Responsibilities:
 
@@ -179,9 +227,8 @@ The API client must not expose sensitive backend credentials or secrets.
 
 Configure a shared TanStack Query `QueryClient`.
 
-Suggested location:
-
-`src/providers/QueryProvider.jsx`
+The shared configuration belongs in `src/libs/queryClient.js`. The provider
+belongs in `src/providers/QueryProvider.jsx` and consumes that shared client.
 
 Responsibilities:
 
@@ -316,7 +363,7 @@ The application should load successfully without requiring completed authenticat
 
 ## 8. Acceptance Criteria
 
-T-07 is complete when:
+T-06 is complete when:
 
 - [ ] The frontend project installs successfully.
 - [ ] The development server starts successfully.
@@ -337,23 +384,25 @@ T-07 is complete when:
 
 ## 9. Dependencies
 
-### Primary Dependency
+### Primary Dependencies
 
 - **T-01 — Project Backend Foundation:** Establishes the backend API structure and connection details needed for frontend integration.
+- **T-04 — Shared API Infrastructure:** Defines the JSON response, validation, and HTTP status conventions used by the frontend API client.
+- **T-05 — Environment and Deployment Configuration:** Defines environment-specific API origin and deployment configuration.
 
 ### Related Tasks
 
-- T-02 — Customer Registration.
-- T-03 — User Login.
-- T-04 — Account Verification.
-- T-05 — Password Recovery.
-- T-06 — Role-Based Access Control.
+- T-08 — Customer Registration.
+- T-10 — User Login.
+- T-11 — Account Verification.
+- T-12 — Password Recovery.
+- T-13 — Role and Permission Enforcement.
 
 These tasks provide related backend functionality and integration requirements. They do not all need to be completed before the frontend foundation can be created.
 
 ## 10. Out of Scope
 
-The following are not implemented in T-07:
+The following are not implemented in T-06:
 
 - Customer registration and login UI.
 - Account verification UI.
@@ -388,14 +437,17 @@ These features belong to their respective frontend implementation tasks.
 
 ## 12. Completion Status
 
-**Current Status:** Planned — Design Proposal
+**Planning Status:** Architecture clarification documented; implementation approval remains pending.
 
 **Priority:** High
 
-**Implementation Status:** Not Started
+**Implementation Status:** Not implemented.
 
-**Approval:** Pending Review and Approval.
+**Testing Status:** Not run.
 
 No frontend code has been implemented as part of this task document.
 
-T-07 establishes the frontend foundation for the Ethiopian Cultural Marketplace and must remain aligned with Project Scope Version 1.0, Functional and Non-Functional Requirements Version 1.3, and the Database Design Document Version 1.1.
+T-06 establishes the frontend foundation for the Ethiopian Cultural Marketplace
+and must remain aligned with proposed SRS Version 1.4 and complementary
+Project Scope Version 1.1, both pending final Owner approval, and Database
+Design Document Version 1.4 (review draft).

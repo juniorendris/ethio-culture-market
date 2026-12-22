@@ -1,7 +1,7 @@
-# T-09: Authentication Pages
+# T-15: Public and Authentication Pages
 
-**Task Name:** Authentication Pages  
-**Task ID:** T-09  
+**Task Name:** Public and Authentication Pages  
+**Task ID:** T-15  
 **Version:** 1.2  
 **Status:** Planned — Design and Implementation Task  
 **Reference:** `/frontend/auth/task-auth.md`
@@ -178,7 +178,7 @@ Suggested feature-based structure:
 frontend/
 └── src/
     ├── features/
-    │   └── auth/
+    │   └── auth/                
     │       ├── components/
     │       │   ├── CustomerRegisterForm.jsx
     │       │   ├── SellerRegisterForm.jsx
@@ -211,12 +211,12 @@ Connect the interfaces to the backend authentication endpoints implemented in th
 
 Expected backend operations include:
 
-- Customer registration — T-02
+- Customer registration — T-08
 - Seller registration — seller registration backend task
-- User login — T-03
-- Account verification — T-04
-- Password recovery and reset — T-05
-- Role and permission enforcement — T-06
+- User login — T-10
+- Account verification — T-11
+- Password recovery and reset — T-12
+- Role and permission enforcement — T-13
 
 **Important API rules:**
 - Use the actual backend endpoint definitions.
@@ -257,13 +257,13 @@ Expected backend operations include:
 | Task | Dependency |
 |---|---|
 | T-07 | Frontend foundation, routing, styling, and API configuration |
-| T-02 | Customer registration API |
-| Seller registration backend task | Seller registration API |
-| T-03 | Login API |
-| T-04 | Verification API |
-| T-05 | Password recovery and reset APIs |
-| T-06 | Role-based access control |
-| T-84 | Owner recovery and succession process |
+| T-08 | Customer registration API |
+| T-09 | Seller registration API |
+| T-10 | Login API |
+| T-11 | Verification API |
+| T-12 | Password recovery and reset APIs |
+| T-13 | Role and permission enforcement |
+| T-77 | Owner recovery and succession process |
 
 Frontend page development can begin using approved API contracts and mock responses, but final integration depends on the corresponding backend endpoints.
 
