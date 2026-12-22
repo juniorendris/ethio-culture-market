@@ -150,9 +150,9 @@ _Onboard individual and business sellers and restrict publishing until verificat
 ### Frontend Tasks
 
 - **Task Name:** Seller Registration Interface (`T-21`)
+- **Description:** Build `/register/seller` to collect individual or business seller details, contact methods, and shop or business name. Verification documents are not collected here; they are uploaded and submitted later through T-18 after registration.
 
-- **Description:** Build `/register/seller` to collect individual or business seller details, contact methods, shop or business name and verification documents.
-- **Reference:** `/frontend/seller/seller-registration.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/seller-registration.md` (existing)
 
 - **Task Name:** Seller Profile and Verification Page (`T-22`)
 

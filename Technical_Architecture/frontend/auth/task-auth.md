@@ -71,7 +71,7 @@ Create a registration page for sellers.
 - Validate all required fields.
 - Display appropriate validation and registration errors.
 - Submit seller registration data to the seller registration API.
-- Allow sellers to complete any additional verification required by the backend.
+- Hand off to T-21 for the seller-specific registration form and to T-18/T-22 for post-registration document upload, dossier submission, and verification status. Do not collect verification documents in this parent page spec.
 - Do not allow public registration as Admin, Super Admin, or Owner.
 
 ### 3.3 Login Page
