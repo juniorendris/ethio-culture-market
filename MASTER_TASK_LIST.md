@@ -157,7 +157,7 @@ _Onboard individual and business sellers and restrict publishing until verificat
 - **Task Name:** Seller Profile and Verification Page (`T-22`)
 
 - **Description:** Build `/seller/profile` and `/seller/verification` to edit allowed shop details and show pending, approved or rejected verification status.
-- **Reference:** `/frontend/seller/seller-profile-verification.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/seller-profile-verification.md` (existing)
 
 ---
 
