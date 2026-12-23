@@ -106,6 +106,8 @@ Example:
       "description": "Traditional Ethiopian clothing.",
       "basePrice": 1200.00,
       "currency": "ETB",
+      "deliveryFeeType": "free",
+      "deliveryFee": 0.00,
       "status": "active",
       "createdAt": "2026-01-01T00:00:00Z",
       "updatedAt": "2026-01-01T00:00:00Z",
@@ -236,6 +238,8 @@ Example:
   "description": "Traditional Ethiopian clothing.",
   "basePrice": 1200.00,
   "currency": "ETB",
+  "deliveryFeeType": "free",
+  "deliveryFee": 0.00,
   "status": "draft",
   "variants": [
     {
@@ -265,6 +269,8 @@ Example:
 | description | String | No | Optional product description. |
 | basePrice | Decimal | Yes | Base price, must be greater than zero. |
 | currency | String | No | Currency code. Defaults to `ETB`. |
+| deliveryFeeType | String | No | Delivery setting (`free` or `fixed`). Defaults to `free`. |
+| deliveryFee | Decimal | No | Per-item delivery fee; `0` when `deliveryFeeType` is `free`. Defaults to `0`. |
 | status | String | No | Product status. Defaults to `draft`. |
 | variants | Array | No | Array of variant objects. |
 | images | Array | No | Array of image objects. |
@@ -294,7 +300,10 @@ Example:
 3. `slug`, when provided, must be unique among the seller's active products.
 4. `basePrice` must be greater than zero.
 5. `currency` must be a supported currency code; defaults to `ETB`.
-6. `status` must be one of `draft`, `active`, `inactive`, `removed`.
+6. `deliveryFeeType` must be `free` or `fixed`.
+7. `deliveryFee` must be non-negative.
+8. Combined rule: if `deliveryFeeType` is `free` then `deliveryFee` must be `0`; if `fixed` then `deliveryFee` must be greater than `0`.
+9. `status` must be one of `draft`, `active`, `inactive`, `removed`.
 7. Each variant `sku` must be unique within the product.
 8. Each variant `price` must be greater than zero.
 9. Each variant `stock` must be non-negative.
@@ -320,6 +329,8 @@ Example:
     "description": "Traditional Ethiopian clothing.",
     "basePrice": 1200.00,
     "currency": "ETB",
+    "deliveryFeeType": "free",
+    "deliveryFee": 0.00,
     "status": "draft",
     "createdAt": "2026-01-02T00:00:00Z",
     "updatedAt": "2026-01-02T00:00:00Z",
@@ -360,13 +371,13 @@ Example:
 
 ### 2.4 Update Product
 
-**Endpoint:** `PUT /api/seller/products/:productId`
+**Endpoint:** `PATCH /api/seller/products/:productId`
 
 **Request**
 
 | Property | Value |
 |---|---|
-| Method | PUT |
+| Method | PATCH |
 | URL | /api/seller/products/:productId |
 | Access | Restricted |
 | Content-Type | application/json |
@@ -398,7 +409,9 @@ Example:
 2. Updated `name` must not be empty after trimming.
 3. Updated `slug` must be unique among the seller's active products, excluding the target.
 4. Updated `basePrice`, when provided, must be greater than zero.
-5. Updated `categoryId`, when provided, must reference an existing active category.
+5. `deliveryFee`, when provided, must be greater than or equal to zero.
+6. Combined rule: if `deliveryFeeType` is `free` then `deliveryFee` must be `0`; if `fixed` then `deliveryFee` must be greater than `0`.
+7. Updated `categoryId`, when provided, must reference an existing active category.
 6. Only verified/approved sellers may set `status` to `active`.
 7. Variant price must be greater than zero; variant stock must be non-negative.
 
@@ -421,6 +434,8 @@ Example:
     "description": "Traditional Ethiopian clothing.",
     "basePrice": 1300.00,
     "currency": "ETB",
+    "deliveryFeeType": "free",
+    "deliveryFee": 0.00,
     "status": "active",
     "createdAt": "2026-01-02T00:00:00Z",
     "updatedAt": "2026-01-03T00:00:00Z"
@@ -745,7 +760,7 @@ In `product.routes.js`, define:
 GET    /api/seller/products                    → listProducts
 GET    /api/seller/products/:productId         → getProduct
 POST   /api/seller/products                    → createProduct
-PUT    /api/seller/products/:productId         → updateProduct
+PATCH  /api/seller/products/:productId         → updateProduct
 DELETE /api/seller/products/:productId         → removeProduct
 PATCH  /api/seller/products/:productId/stock   → updateStock
 ```
@@ -784,6 +799,8 @@ Use the existing database design defined in T-02 rather than creating different 
 | description | Optional product description |
 | base_price | Product base price, greater than zero |
 | currency | Product currency code |
+| delivery_fee_type | Listing delivery setting (`free` or `fixed`) |
+| delivery_fee | Configured fixed-fee value; `0` when `free` |
 | status | Product status (`draft`, `active`, `inactive`, `removed`) |
 | created_at | Product creation timestamp |
 | updated_at | Last product update timestamp |
@@ -833,6 +850,9 @@ Use the existing database design defined in T-02 rather than creating different 
 
 ```sql
 CHECK (base_price > 0)
+CHECK (delivery_fee_type IN ('free', 'fixed'))
+CHECK (delivery_fee >= 0)
+CHECK ((delivery_fee_type = 'free' AND delivery_fee = 0) OR (delivery_fee_type = 'fixed' AND delivery_fee > 0))
 CHECK (status IN ('draft', 'active', 'inactive', 'removed'))
 CHECK (price > 0)
 CHECK (stock >= 0)
