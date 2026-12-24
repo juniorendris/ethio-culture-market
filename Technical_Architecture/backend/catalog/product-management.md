@@ -289,7 +289,7 @@ Example:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| url | String | Yes | Public image URL. |
+| url | String | Yes | Public image URL returned by T-91 (Secure File Storage) after upload. Not manually entered by the seller. |
 | sortOrder | Integer | No | Image display order. |
 | isPrimary | Boolean | No | Whether this is the primary image. |
 
@@ -308,7 +308,8 @@ Example:
 8. Each variant `price` must be greater than zero.
 9. Each variant `stock` must be non-negative.
 10. Only verified/approved sellers may set `status` to `active`.
-11. Reject unexpected request fields with `400 Bad Request`.
+11. Image URLs must be valid URLs obtained from T-91 (Secure File Storage); sellers upload images via the frontend, which returns the URL — sellers do not manually enter URLs.
+12. Reject unexpected request fields with `400 Bad Request`.
 
 **Response**
 
