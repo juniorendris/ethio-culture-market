@@ -4,8 +4,8 @@
 **Milestone:** 6 — Shopping Cart and Multi-Vendor Checkout  
 **Task ID:** T-41  
 **Task Name:** Checkout Snapshot Persistence  
-**Version:** 1.0  
-**Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-40  
+**Version:** 1.4  
+**Status:** Planning Specification — Not frozen. Blocked on Owner decisions (locking representation, `locked_at`) and input-contract finalization. Database definitions subject to T-02 ERD confirmation.  
 **Reference:** `/backend/orders/checkout-snapshots.md` (proposed)  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
@@ -45,11 +45,11 @@ Per shipment:
 
 ### Locking
 
-Shipment contents and fees are locked before payment. Once locked, they cannot be modified.
+Shipment contents and fees are locked before payment. Once locked, they cannot be modified. The representation of "locked" (a `locked_at` timestamp column vs. a status flag) and the semantics of `locked_at` are pending Owner approval (see §11).
 
 ### Setting Versions
 
-Applicable system setting versions (commission rate, delivery fee rule) are snapshotted at checkout time and stored on the order item / shipment.
+Applicable system setting versions (commission rate, delivery fee rule) are snapshotted at checkout time and stored on the order item / shipment. Version references are stored separately from the actual values used (see §2).
 
 ---
 
@@ -72,8 +72,35 @@ Applicable system setting versions (commission rate, delivery fee rule) are snap
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | checkoutId | Integer | Yes | The parent checkout. |
-| cartItems | Array | Yes | Cart items to snapshot. |
-| settingVersions | Object | Yes | Applicable setting versions (commission, delivery fee). |
+| orderGroups | Array | Yes | Grouping produced by T-40: `{ orderId, sellerId, shipmentId, cartItemIds[] }`. Associates each cart item to its seller order and planned shipment. |
+| cartItems | Array | Yes | Cart items to snapshot (see schema below). |
+| settingVersions | Object | Yes | Applicable setting values and version references (see schema below). |
+
+**cartItems item schema:**
+
+| Field | Type | Required | Source |
+|---|---|---|---|
+| cartItemId | Integer | Yes | T-39 shopping cart |
+| productId | Integer | Yes | T-39 / T-24 product management |
+| variantId | Integer | Yes | T-24 product variants |
+| productName | String | Yes | T-24 (product name snapshot) |
+| variantSku | String | Yes | T-24 (variant SKU snapshot) |
+| variantName | String | Yes | T-24 (variant name snapshot) |
+| unitPrice | Decimal | Yes | T-39 / T-24 |
+| quantity | Integer | Yes | T-39 cart |
+| discountedMerchandiseAmount | Decimal | Yes | T-39 / T-40 agreed amount |
+| deliveryFeeType | Enum | Yes | T-40 / system setting |
+| currency | String | Yes | T-39 cart / T-40 (single currency per checkout) |
+
+**settingVersions schema:**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| commissionRate | Decimal | Yes | Actual commission rate applied (value). |
+| commissionRateVersion | String | Yes | Version reference of the commission rate setting. |
+| deliveryFeeRule | Object | Yes | Actual delivery-fee rule applied (value). |
+| deliveryFeeRuleVersion | String | Yes | Version reference of the delivery-fee rule. |
+| currency | String | Yes | Checkout currency. |
 
 **Response (internal):**
 
@@ -111,8 +138,8 @@ backend/
 
 Implement `checkoutSnapshot.service.js`:
 
-1. Receive checkout ID, cart items, and setting versions from T-40.
-2. For each cart item, create an order item snapshot with:
+1. Receive checkout ID, order groups, cart items, and setting versions from T-40.
+2. For each cart item (matched via orderGroups), create an order item snapshot with:
    - Product name, variant SKU/name.
    - Unit price, quantity.
    - Discounted merchandise amount.
@@ -138,7 +165,7 @@ Responsibilities:
 
 - Insert order item snapshots.
 - Insert shipment snapshots.
-- Link snapshots to order items and shipments.
+- Link snapshots to order items and shipments (via orderGroups).
 - Return created snapshot IDs.
 
 **Transaction requirement:**
@@ -147,15 +174,15 @@ All snapshot inserts must use the T-40 transaction client. No separate pool conn
 
 ### Step 3: Database Requirements
 
-Use the existing database design defined in T-02.
+Use the existing database design defined in T-02. **All table and column definitions below are subject to verification against the T-02 ERD, which is not available in this repository.**
 
-**Existing tables:**
+**Existing tables (pending T-02 verification):**
 
 - `order_items` (item_id, order_id, product_id, variant_id, product_name, variant_sku, variant_name, unit_price, quantity, discounted_merchandise_amount, delivery_fee_type, delivery_fee, commission_rate, commission_amount, currency, setting_version_refs, created_at).
-- `shipments` (shipment_id, order_id, delivery_fee_rule_version, calculated_fee, status, created_at, updated_at).
+- `shipments` (shipment_id, order_id, delivery_fee_rule_version, calculated_fee, locked_at [proposed, pending Owner approval], status, created_at, updated_at).
 - `shipment_items` (shipment_id, order_item_id, quantity).
 
-**Database constraints:**
+**Database constraints (pending T-02 verification):**
 
 - Order item ID must be a primary key.
 - Order ID must reference orders.order_id.
@@ -167,7 +194,7 @@ Use the existing database design defined in T-02.
 - Order ID must reference orders.order_id.
 - Shipment item references must be valid.
 
-**Recommended PostgreSQL constraints:**
+**Recommended PostgreSQL constraints (pending T-02 verification):**
 
 ```sql
 CHECK (unit_price > 0)
@@ -182,7 +209,7 @@ CHECK (commission_amount >= 0)
 ## 5. Snapshot Logic
 
 1. T-40 calls the snapshot service during checkout.
-2. For each cart item, create an order item snapshot.
+2. For each cart item (matched via orderGroups), create an order item snapshot.
 3. For each shipment, create a shipment snapshot with locked contents.
 4. All inserts occur within the T-40 transaction.
 5. On success, snapshots are persisted. On failure, roll back (T-40 handles rollback).
@@ -207,8 +234,8 @@ CHECK (commission_amount >= 0)
 ```mermaid
 flowchart TD
     A["T-40 Checkout Transaction"]
-    B["For Each Cart Item"]
-    C["Create Order Item Snapshot"]
+    B["For Each Order Group"]
+    C["Create Order Item Snapshots"]
     D["For Each Shipment"]
     E["Create Shipment Snapshot"]
     F["Lock Shipment Contents"]
@@ -233,7 +260,6 @@ git pull origin main
 git checkout -b feature/T-41-checkout-snapshot-persistence
 
 # Make your changes
-
 git add .
 git commit -m "[T-41] Implement checkout snapshot persistence"
 
@@ -299,6 +325,7 @@ Use the isolated test database defined by T-01. Tests must cover snapshot comple
 - [ ] Error responses do not expose internal details.
 - [ ] Vitest and Supertest automated tests pass.
 - [ ] Code follows the agreed T-01 architecture and database design.
+- [ ] Input contract (orderGroups + settingVersions) is finalized and consistent with T-40.
 
 ---
 
@@ -318,17 +345,18 @@ Use the isolated test database defined by T-01. Tests must cover snapshot comple
 **Implementation prerequisites:**
 
 - T-01 configuration, shared PostgreSQL pool, centralized error handling, Vitest and Supertest are available.
-- T-02 defines the `order_items`, `shipments`, `shipment_items` table structures.
+- T-02 defines the `order_items`, `shipments`, `shipment_items` table structures (pending verification).
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
+- T-13 provides authentication and authorization middleware.
 - T-40 provides multi-seller checkout; snapshots are created during checkout.
-- The database migration defining order items, shipments, and shipment items has been applied.
+- The database migration defining order items, shipments, and shipment items has been applied (pending T-02 verification).
 
 **Related future tasks:**
 
 | Task ID | Task Name | Relationship |
 |---|---|---|
-| T-42 | Seller Child-Order Creation | Child orders with shipments |
+| T-42 | Seller Child-Order Creation | Anticipated consumer of T-41 output (confirm when T-42 spec is available) |
 | T-49 | Customer Order History | Reads snapshots |
 | T-58 | Escrow Ledger | Uses snapshot amounts for escrow |
 
@@ -353,13 +381,44 @@ These features will be implemented in their respective tasks.
 **Task ID:** T-41  
 **Task Name:** Checkout Snapshot Persistence  
 **Milestone:** 6 — Shopping Cart and Multi-Vendor Checkout  
-**Version:** 1.0  
+**Version:** 1.4
 
-**Planning Status:** Planning specification.  
+**Planning Status:** Planning specification. Not frozen.  
 **Implementation Status:** Not started.  
 **Testing Status:** Not started.  
-**Dependency Status:** Blocked until T-01, T-02, T-03, T-04, T-13, and T-40 are implemented and test-ready.
+**Dependency Status:** Blocked until T-01, T-02, T-03, T-04, T-13, and T-40 are implemented and test-ready; additionally blocked on Owner decisions (locking representation, `locked_at`) and input-contract finalization.
 
 ---
 
-**Important:** T-41 implements checkout snapshot persistence. All purchase-time data is stored as immutable snapshots on order items and shipments, including setting versions. Snapshots are created within the T-40 transaction.
+**Important:** T-41 implements checkout snapshot persistence. All purchase-time data is stored as immutable snapshots on order items and shipments, including setting versions. Snapshots are created within the T-40 transaction. Database definitions are subject to T-02 ERD confirmation. T-42 is an anticipated consumer pending its own specification.
+
+---
+
+## Confirmed Requirements
+
+- T-40 v1.0 creates parent checkout, seller child orders, and planned shipments within a single transaction (confirmed from T-40 spec).
+- T-41 persists immutable snapshots within that same transaction (confirmed).
+- Snapshots include product, variant, price, discounted amount, delivery fee, commission, currency, setting versions (confirmed).
+- Commission formula: `commission_amount = discounted_merchandise_amount × commission_rate`, round half-up to 2 decimals (confirmed in v1.4).
+- Immutability: `order_items` and `shipment_items` fully immutable; `shipments` mutable only for `status` and `updated_at` (confirmed).
+
+## Pending Owner Decisions
+
+- **Blocking:** locking representation (`locked_at` timestamp column vs. status flag).
+- **Blocking:** `locked_at` semantics (when set, who sets it).
+- **Deferrable:** alternate delivery-fee rule formulas.
+- **Deferrable:** partial delivery handling.
+
+## Pending Specification Verification
+
+- T-02 ERD: table/column definitions, types, constraints, timestamps (ERD not available in repository).
+- T-42: consumption contract and whether it requires pre-existing shipment items (spec not available in repository).
+
+## Exact Blockers to Freezing T-41
+
+1. Owner decision on locking representation and `locked_at` semantics.
+2. Finalization of the input contract (`orderGroups` + `settingVersions`) with T-40.
+3. Verification of database definitions against T-02 ERD.
+4. Confirmation of T-42's consumption expectations once T-42 is authored.
+
+T-41 v1.4 is not implementation-ready and must not be frozen until the above blockers are resolved.
