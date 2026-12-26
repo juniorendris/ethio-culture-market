@@ -178,9 +178,10 @@ Use the existing database design defined in T-02. **All table and column definit
 
 **Existing tables (pending T-02 verification):**
 
-- `order_items` (item_id, order_id, product_id, variant_id, product_name, variant_sku, variant_name, unit_price, quantity, discounted_merchandise_amount, delivery_fee_type, delivery_fee, commission_rate, commission_amount, currency, setting_version_refs, created_at).
-- `shipments` (shipment_id, order_id, delivery_fee_rule_version, calculated_fee, locked_at [proposed, pending Owner approval], status, created_at, updated_at).
-- `shipment_items` (shipment_id, order_item_id, quantity).
+- `order_items` (order_item_id, order_id, checkout_item_id, variant_id, product_name, variant_details, sku, quantity, unit_price, product_delivery_fee_type, product_delivery_fee, delivery_fee_rule_version_id, calculated_delivery_fee, line_subtotal, discounted_merchandise_amount, commission_rate, commission_setting_version_id, commission_amount, created_at). [ERD-aligned]
+- `deliveries` (delivery_id, order_id, seller_id, delivery_fee_type, delivery_fee, delivery_fee_rule_version_id, currency, delivery_model, delivery_status, ... , created_at, updated_at). [ERD-aligned]
+- `delivery_items` (delivery_id, order_item_id, quantity). [ERD-aligned]
+- `locked_at` is NOT present in the ERD `deliveries` table; locking representation remains a pending Owner decision (proposed addition).
 
 **Database constraints (pending T-02 verification):**
 

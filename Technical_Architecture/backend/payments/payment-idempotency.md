@@ -1,0 +1,96 @@
+# Task: Payment Idempotency (T-46)
+
+**Project:** Ethiopian Cultural Marketplace  
+**Milestone:** 7 — Telebirr Payment Integration  
+**Task ID:** T-46  
+**Task Name:** Payment Idempotency  
+**Version:** 1.0  
+**Status:** Planning Specification — Proposed  
+**Reference:** `/backend/payments/payment-idempotency.md` (proposed)  
+**Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
+**Complementary scope:** Project Scope Version 1.1, pending final Owner approval
+
+---
+
+## 1. Objective
+
+Implement idempotency keys and duplicate callback or repeated-request protection for all payment state changes, and idempotent ledger postings keyed by business event.
+
+## 2. API Documentation
+
+### 2.1 Idempotency Key Header
+
+All payment state-changing endpoints accept an `Idempotency-Key` header.
+
+| Header | Type | Required | Description |
+|---|---|---|---|
+| Idempotency-Key | String | Yes | Client-generated unique key per payment request. |
+
+---
+
+## 3. Backend File Structure
+
+```text
+backend/
+└── src/
+    └── modules/
+        └── payments/
+            ├── services/
+            │   ├── idempotency.service.js
+            │   └── telebirr.service.js
+            └── models/
+                ├── idempotency-key.model.js
+                └── provider-webhook-event.model.js
+```
+
+---
+
+## 4. Implementation Instructions
+
+1. Idempotency key validation: reject missing or malformed keys with `400`.
+2. On first request with a new key: process the payment state change, store the key with the response status and result.
+3. On repeated request with same key: return the stored response without re-executing the state change.
+4. Provider callback deduplication: store raw webhook events in `provider_webhook_events` keyed by provider event ID; reject duplicate event IDs.
+5. Ledger postings: key each escrow/ledger entry by `journal_reference` derived from business event; reject duplicate journal references.
+6. All idempotency writes within database transactions.
+
+---
+
+## 5. Idempotency Storage
+
+- `idempotency_keys` table (subject to T-02 verification): key, request_hash, response_status, response_body, created_at, expires_at.
+- `provider_webhook_events` (per ERD): provider_event_id, event_type, payload, processed_at.
+
+---
+
+## 6. Dependencies
+
+Previous: T-01, T-02, T-03, T-04, T-13, T-45, T-47.  
+Future: T-48.
+
+---
+
+## 7. Out of Scope
+
+- Payment state machine details (T-47).
+- Frontend payment screen (T-48).
+- Telebirr adapter business logic (T-45).
+
+---
+
+## 8. Acceptance Criteria
+
+- [ ] Idempotency key required on payment state-changing endpoints.
+- [ ] Duplicate key returns stored response without side effects.
+- [ ] Duplicate provider webhook event ID rejected.
+- [ ] Ledger postings keyed by journal_reference reject duplicates.
+- [ ] SQL parameterized; errors sanitized.
+- [ ] Vitest and Supertest tests pass.
+
+---
+
+## 9. Completion Status
+
+**Planning status:** Planning specification.  
+**Implementation status:** Not started.  
+**Dependency status:** Blocked until T-01, T-02, T-03, T-04, T-13, T-45, T-47 are ready.
