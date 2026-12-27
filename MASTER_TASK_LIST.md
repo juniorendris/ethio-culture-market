@@ -355,34 +355,34 @@ _Provide role-scoped order lifecycle management and delivery tracking with confi
 - **Task Name:** Delivery Management (`T-52`)
 
 - **Description:** Implement multiple seller-managed, platform-coordinated and partner-courier shipments per seller order, each with its own status, tracking, customer confirmation, fee-rule snapshot, calculated fee and assigned order-item quantities.
-- **Reference:** `/backend/delivery/delivery-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/delivery/delivery-management.md` (existing)
 
 - **Task Name:** Delivery Confirmation (`T-53`)
 
 - **Description:** Implement customer OTP or in-app confirmation per shipment, record confirmation method/actor and `delivered_at`, and calculate the appeal deadline from the 24-hour setting snapshotted for the order. Never auto-confirm delivery; per-shipment window/payout aggregation remains pending Owner confirmation.
-- **Reference:** `/backend/delivery/delivery-confirmation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/delivery/delivery-confirmation.md` (existing)
 
 - **Task Name:** Courier Adapter (`T-54`)
 
 - **Description:** Implement a retry-safe courier-provider adapter and synchronization of external shipment status.
-- **Reference:** `/backend/delivery/courier-integration.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/delivery/courier-integration.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Customer Order History (`T-55`)
 
 - **Description:** Build `/account/orders` and `/account/orders/:orderId` for purchase history, status, sellers and immutable item details.
-- **Reference:** `/frontend/orders/customer-orders.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/orders/customer-orders.md` (existing)
 
 - **Task Name:** Seller Fulfillment Interface (`T-56`)
 
 - **Description:** Build `/seller/orders` for owned seller orders, shipment updates and fulfillment status controls.
-- **Reference:** `/frontend/seller/order-fulfillment.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/order-fulfillment.md` (existing)
 
 - **Task Name:** Delivery Tracking (`T-57`)
 
 - **Description:** Build `/account/orders/:orderId/tracking` with a delivery timeline, fulfillment mode and confirmation status.
-- **Reference:** `/frontend/delivery/delivery-tracking.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/delivery/delivery-tracking.md` (existing)
 
 ---
 
