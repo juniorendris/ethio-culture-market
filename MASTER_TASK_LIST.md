@@ -400,7 +400,7 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Customer Appeal Submission (`T-59`)
 
 - **Description:** Allow an owning Customer to submit a reason, description and evidence within the applicable 24-hour window, linking affected shipment(s) and/or order item(s), and immediately freeze affected funds. Appeal granularity across split shipments remains pending confirmation.
-- **Reference:** `/backend/escrow/customer-appeals.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/escrow/customer-appeals.md` (existing)
 
 - **Task Name:** Appeal Resolution (`T-60`)
 
