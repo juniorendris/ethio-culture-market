@@ -85,21 +85,17 @@ The exact provider SDK, endpoint, callback route, signature mechanism and field 
 
 **Endpoint:** `POST /api/checkouts/:checkoutId/payment`
 
-**Request**
+**Authentication:** Required
 
-| Property | Value |
-|---|---|
-| Method | POST |
-| URL | `/api/checkouts/:checkoutId/payment` |
-| Access | Restricted |
-| Authentication | Required |
-| Role | `customer` |
+**Role:** `customer`
 
 **Path parameters**
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | checkoutId | Integer | Yes | Checkout owned by the authenticated customer. |
+
+**Request body:** None.
 
 **Idempotency**
 
@@ -115,6 +111,18 @@ The client may provide an `Idempotency-Key` header. T-46 supplies general duplic
 6. Credentials and the provider configuration must be available.
 
 **Response:** `201 Created`
+
+| Field | Type | Description |
+|---|---|---|
+| paymentId | Integer | Payment ID. |
+| checkoutId | Integer | Linked checkout ID. |
+| merchantReference | String | Unique marketplace merchant reference. |
+| amount | Numeric(12,2) | Checkout payment amount. |
+| currency | String | Payment currency. |
+| status | String | Payment status (`pending`). |
+| provider | String | Payment provider name (`telebirr`). |
+| providerPayload | Object | Approved provider launch fields only. No secrets. |
+| expiresAt | Timestamptz | Payment expiry time. |
 
 Example:
 
@@ -156,20 +164,32 @@ Provider initiation failures must be persisted as a failed payment attempt when 
 
 **Endpoint:** `GET /api/payments/:paymentId`
 
-**Request**
+**Authentication:** Required
 
-| Property | Value |
-|---|---|
-| Method | GET |
-| URL | `/api/payments/:paymentId` |
-| Access | Restricted |
-| Authentication | Required |
+**Path parameters**
 
-The response is accessible only to the payment owner or authorized payment-support roles.
+| Field | Type | Required | Description |
+|---|---|---|---|
+| paymentId | Integer | Yes | Payment ID. |
 
-The service must return only the provider-verified stored status. Browser redirect parameters and unverified callback fields must not affect the response.
+**Request body:** None.
+
+The response is accessible only to the payment owner or authorized payment-support roles. The service must return only the provider-verified stored status. Browser redirect parameters and unverified callback fields must not affect the response.
 
 **Response:** `200 OK`
+
+| Field | Type | Description |
+|---|---|---|
+| paymentId | Integer | Payment ID. |
+| checkoutId | Integer | Linked checkout ID. |
+| amount | Numeric(12,2) | Payment amount. |
+| currency | String | Payment currency. |
+| status | String | Payment state enum. |
+| verified | Boolean | Provider-verified paid flag. |
+| confirmedAt | Timestamptz | Verification confirmation time. |
+| providerTransactionId | String | Provider transaction reference. |
+
+Example:
 
 ```json
 {
@@ -191,6 +211,10 @@ The service must return only the provider-verified stored status. Browser redire
 
 **Endpoint:** `POST /api/payments/telebirr/callback`
 
+**Authentication:** N/A (provider-signed webhook)
+
+**Request body:** Raw provider callback payload, size-limited.
+
 The callback route must:
 
 1. receive and size-limit the raw request body;
@@ -204,7 +228,7 @@ The callback route must:
 
 Invalid-signature callbacks are stored for audit evidence but must never update payment state. Repeated callbacks with the same provider event identifier are no-ops.
 
-The callback must return a provider-compatible acknowledgment. It must not expose detailed internal records or provider credentials.
+**Response:** Provider-compatible acknowledgment. It must not expose detailed internal records or provider credentials.
 
 ### 3.4 Provider Redirect
 
@@ -215,6 +239,18 @@ The success page must call or poll the authenticated payment-status endpoint. Th
 ### 3.5 Excess Refund Request
 
 **Endpoint:** `POST /api/payments/:paymentId/excess-refund-request`
+
+**Authentication:** Required
+
+**Role:** `customer`
+
+**Path parameters**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| paymentId | Integer | Yes | Payment ID. |
+
+**Request body:** None.
 
 Only a payment owner may request a refund of a separately recorded verified overpayment.
 
@@ -227,7 +263,8 @@ The request must:
 - leave the provider refund amount separate from the original amount;
 - wait for authorized Admin review.
 
----
+**Response:** `202 Accepted` or `200 OK` with request acknowledgment; exact fields follow T-57 Admin review contract.
+
 
 ## 4. Processing Flow
 

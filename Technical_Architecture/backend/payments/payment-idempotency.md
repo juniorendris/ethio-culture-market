@@ -4,9 +4,9 @@
 **Milestone:** 7 — Telebirr Payment Integration  
 **Task ID:** T-46  
 **Task Name:** Payment Idempotency  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Planning Specification — Proposed  
-**Reference:** `/backend/payments/payment-idempotency.md` (proposed)  
+**Reference:** `/backend/payments/payment-idempotency.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -16,6 +16,8 @@
 
 Implement idempotency keys and duplicate callback or repeated-request protection for all payment state changes, and idempotent ledger postings keyed by business event.
 
+---
+
 ## 2. API Documentation
 
 ### 2.1 Idempotency Key Header
@@ -24,7 +26,46 @@ All payment state-changing endpoints accept an `Idempotency-Key` header.
 
 | Header | Type | Required | Description |
 |---|---|---|---|
-| Idempotency-Key | String | Yes | Client-generated unique key per payment request. |
+| Idempotency-Key | String | Yes | Client-generated unique key per payment request. Max 128 characters. |
+
+### 2.2 Idempotent Request (Representative)
+
+**Endpoint:** `POST /api/checkouts/:checkoutId/payment` (applies to all payment state-changing endpoints)
+
+**Authentication:** Required
+
+**Role:** `customer`
+
+**Path parameters**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| checkoutId | Integer | Yes | Checkout owned by the authenticated customer. |
+
+**Request body:** None.
+
+| Header | Type | Required | Description |
+|---|---|---|---|
+| Idempotency-Key | String | Yes | Unique key per payment initiation. |
+
+**Response:** `201 Created` on first request; `200 OK` with stored response on repeated key.
+
+| Field | Type | Description |
+|---|---|---|
+| paymentId | Integer | Payment ID (same on repeated key). |
+| checkoutId | Integer | Linked checkout ID. |
+| status | String | Payment status. |
+| repeated | Boolean | True when response was served from stored idempotency record. |
+
+**Error responses**
+
+| Status | Description |
+|---|---|
+| 400 | Missing or malformed idempotency key |
+| 401 | Authentication required |
+| 409 | Conflicting state change in progress |
+| 429 | Idempotency replay rate exceeded |
+| 500 | Unexpected server error |
 
 ---
 
