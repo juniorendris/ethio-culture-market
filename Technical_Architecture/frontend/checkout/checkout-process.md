@@ -29,7 +29,7 @@ Build `/checkout` for address selection or creation, cart review, fulfillment se
 ### 3.1 Address Selection/Creation
 
 - Select existing address from list.
-- Or create new address form (fullName, phone, region, city, subCity, woreda, houseNumber, landmark).
+- Or create new address form (fullName, phone, region, city, subCity, woreda, houseNumber, additionalDetails). *(Maps to `customer_addresses.additional_details`; no `landmark` column in ERD.)*
 - Validate required fields.
 
 ### 3.2 Cart Review

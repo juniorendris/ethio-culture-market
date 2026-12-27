@@ -86,7 +86,7 @@ Polling interval and timeout must be configuration or backend metadata, not a cl
 
 ### 3.4 Successful State
 
-For `providerVerified: true` and `state: successful`:
+For `verified: true` and `status: successful`:
 
 - show a verified payment success state;
 - display the checkout and payment reference;
@@ -211,8 +211,8 @@ The frontend must use only the backend response fields:
 
 - payment ID;
 - checkout ID;
-- state;
-- provider-verification flag;
+- status;
+- verified flag;
 - original amount;
 - currency;
 - confirmed time;
@@ -331,7 +331,7 @@ Conflict responses must re-fetch or return the existing payment instead of immed
 - [ ] Provider launch contains no frontend secrets.
 - [ ] Provider redirect parameters are ignored for confirmation.
 - [ ] Backend status is polled only for unresolved states.
-- [ ] Verified success is displayed only for `successful` plus `providerVerified`.
+- [ ] Verified success is displayed only for `successful` plus `verified: true`.
 - [ ] Failed and expired states provide safe next actions.
 - [ ] Existing-payment conflict does not initiate duplicates.
 - [ ] Loading, success and error states are accessible.

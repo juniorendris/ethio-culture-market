@@ -23,7 +23,7 @@ The API must:
 - allow seller-initiated fulfillment status transitions;
 - enforce seller ownership;
 - avoid cross-seller access and data leakage;
-- remain independent of order state-machine definition (T-51).
+- delegate transition validation and `order_status_history` writes to the order state machine (`T-51`).
 
 ---
 
@@ -81,7 +81,7 @@ Approved status filter values:
 }
 ```
 
-The list query must be scoped by the authenticated seller's profile and must never accept a seller ID as a query, body or route parameter.
+The list query must be scoped by the authenticated seller's profile, must never accept a seller ID as a query, body or route parameter, and must order results by `placed_at DESC`, then `order_id DESC`.
 
 ---
 
@@ -211,11 +211,11 @@ The `orderItems` array contains immutable line-item snapshots captured at checko
 
 | Status | Description |
 |---|---|
-| 400 | Invalid input or invalid state transition |
+| 400 | Invalid input or unknown/malformed status value |
 | 401 | Authentication required |
 | 403 | Seller is not owner of the requested order or not authorized for transition |
 | 404 | Order not found |
-| 409 | Conflict with current order state |
+| 409 | Invalid state transition from current order state |
 | 500 | Unexpected server error |
 
 Cross-seller access must return `403` consistently so an authenticated seller cannot perform another seller's ownership check or mutate sibling order data.
@@ -228,11 +228,11 @@ Cross-seller access must return `403` consistently so an authenticated seller ca
 2. Scope all queries to `orders.seller_id = authenticatedSellerId`.
 3. Resolve order ownership before returning any order, item, or address data.
 4. Only the seller who owns the order may read or transition it.
-5. Approved fulfillment transitions are enforced by T-51. T-50 exposes only seller-initiated transitions.
-6. Record every state change in `order_status_history` with actor, old status, new status, and notes.
-7. Use one transaction for state transition plus history write.
+5. Approved fulfillment transitions are enforced by T-51 via `transitionOrder(...)`. T-50 exposes only seller-initiated transitions.
+6. Delegate state transition plus `order_status_history` recording (`changed_by_user_id`, old status, new status, notes) to T-51 inside a single database transaction.
+7. Before transitioning an order from `processing` to `dispatched`, verify at least one shipment for that order in `deliveries` has `delivery_status = 'dispatched'` (per T-51 §6 rule 2).
 8. Return no buyer-sensitive financial data beyond the seller's own order totals.
-9. Do not expose customer payment, escrow, or payout eligibility fields to the seller.
+9. Do not expose escrow, payout eligibility, or internal customer payment details (only read-only `paymentStatus` is permitted).
 10. Mask or omit address fields if the approved seller privacy projection requires it.
 
 ---
@@ -244,7 +244,7 @@ Transitions are enforced by T-51. T-50 exposes only the following seller-initiat
 | From | To | Condition |
 |---|---|---|
 | `confirmed` | `processing` | Seller begins fulfillment |
-| `processing` | `dispatched` | Shipment dispatched |
+| `processing` | `dispatched` | At least one shipment in `deliveries` for this order has `delivery_status = 'dispatched'` (per T-51 §6 rule 2) |
 
 Payment verification (`pending_payment` → `confirmed`) is performed by T-45/T-47.
 
@@ -252,7 +252,7 @@ Customer-confirmed delivery (`dispatched` → `delivered`) is performed by T-53.
 
 Order cancellation is not exposed by this endpoint unless a separately approved T-51 cancellation contract defines seller eligibility and refund effects.
 
-All other transitions are rejected with `400` or `409`.
+Malformed or unknown status values are rejected with `400 Bad Request`; valid status values that are invalid transitions from the current state are rejected with `409 Conflict`.
 
 ---
 
@@ -261,26 +261,26 @@ All other transitions are rejected with `400` or `409`.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── orders/
             ├── controllers/
-            │   └── order.controller.js
+            │   └── seller-order.controller.js
             ├── services/
             │   └── order-fulfillment.service.js
             ├── models/
-            │   └── order.model.js
+            │   └── seller-order.model.js
             └── routes/
-                └── order.routes.js
+                └── seller-order.routes.js
 ```
 
 ### File Responsibilities
 
 | File | Responsibility |
 |---|---|
-| `order.controller.js` | Validate requests and return normalized API responses |
-| `order-fulfillment.service.js` | Ownership checks, transition validation, state mutation |
-| `order.model.js` | Parameterized order database reads and writes |
-| `order.routes.js` | Seller-authenticated order routes |
+| `seller-order.controller.js` | Validate requests and return normalized API responses |
+| `order-fulfillment.service.js` | Ownership checks, shipment precondition check, delegation to T-51 |
+| `seller-order.model.js` | Parameterized seller order database reads |
+| `seller-order.routes.js` | Seller-authenticated order routes |
 
 ---
 
@@ -290,11 +290,11 @@ backend/
 2. Resolve the seller profile from `seller_profiles.user_id`.
 3. Validate input fields and transition target.
 4. Verify the order belongs to the authenticated seller.
-5. Validate the requested transition against T-51 approved transitions.
-6. Execute the order status update and insert `order_status_history` row within one transaction.
+5. For `processing` → `dispatched`, verify at least one row in `deliveries` for the order has `delivery_status = 'dispatched'`.
+6. Execute the order status update and `order_status_history` insert within one transaction by calling T-51's `transitionOrder(...)`.
 7. Use parameterized SQL for every read and write.
 8. Return sanitized order summary; never expose internal SQL or provider details.
-9. Record no buyer financial or payout data in the response.
+9. Do not expose escrow, payout eligibility, or internal customer payment details (only read-only `paymentStatus` is permitted).
 10. Apply T-04 JSON success and error conventions.
 
 ---
@@ -306,7 +306,7 @@ backend/
 - Scope all queries to the authenticated seller's orders.
 - Resolve order ownership before returning any order, item, or address data.
 - Cross-seller access must return `403` consistently.
-- Do not expose customer payment, escrow, or payout eligibility fields.
+- Do not expose escrow, payout eligibility, or internal customer payment details (only read-only `paymentStatus` is permitted).
 - Do not expose internal SQL, provider details, or stack traces.
 - Use parameterized SQL for every query.
 - Enforce transaction safety for state transitions.
@@ -320,15 +320,16 @@ Use the existing database design defined in T-02. **All table and column definit
 **Existing tables (ERD-aligned):**
 
 - `orders` (order_id, checkout_id, order_number, customer_id, seller_id, order_status, payment_status, subtotal, delivery_total, commission_total, total_amount, currency, placed_at, confirmed_at, cancelled_at, cancellation_reason, delivered_at, appeal_window_expires_at, appeal_status, payout_eligibility_status, created_at, updated_at).
-- `order_items` (order_item_id, order_id, product_id, variant_id, product_name, variant_sku, variant_name, quantity, unit_price, discounted_merchandise_amount, calculated_delivery_fee, line_subtotal, currency, commission_rate, commission_amount, seller_net, created_at).
-- `order_delivery_addresses` (order_id, recipient_name, recipient_phone, region, city, sub_city_or_zone, woreda, house_number, landmark, created_at).
-- `order_status_history` (history_id, order_id, old_status, new_status, changed_by, notes, created_at).
-- `seller_profiles` (seller_id, user_id, store_name, ...).
+- `order_items` (order_item_id, order_id, checkout_item_id, variant_id, product_name, variant_details, sku, quantity, unit_price, product_delivery_fee_type, product_delivery_fee, delivery_fee_rule_version_id, calculated_delivery_fee, line_subtotal, discounted_merchandise_amount, commission_rate, commission_setting_version_id, commission_amount, created_at).
+- `order_delivery_addresses` (order_delivery_address_id, order_id, source_address_id, recipient_name, recipient_phone, region, city, sub_city_or_zone, woreda, kebele, street_or_area, house_number, additional_details, created_at).
+- `order_status_history` (history_id, order_id, old_status, new_status, changed_by_user_id, notes, created_at).
+- `deliveries` (delivery_id, order_id, seller_id, delivery_status, ...) — read-only precondition check before transitioning to `dispatched`.
+- `seller_profiles` (seller_id, user_id, shop_name, ...).
 
 **Database constraints (ERD-verified):**
 
 - Order ID must be a primary key.
-- Seller ID must reference sellers.seller_id.
+- Seller ID must reference `seller_profiles.seller_id`.
 - Order status must be one of the allowed values.
 - Payment status must be one of the allowed values.
 - Order status history must reference orders.order_id.
@@ -350,16 +351,20 @@ Use the existing database design defined in T-02. **All table and column definit
 | T-40 | Multi-Seller Checkout |
 | T-41 | Checkout Snapshot Persistence |
 | T-42 | Seller Child-Order Creation |
+| T-45 | Telebirr Adapter |
+| T-47 | Payment State Management |
+| T-51 | Order State Machine |
+| T-52 | Delivery Management |
 
 **Related tasks**
 
 | Task ID | Task Name | Relationship |
 |---|---|---|
 | T-49 | Customer Order History | Reads same order records |
-| T-51 | Order State Machine | Enforces valid transitions T-50 uses |
-| T-52 | Delivery Management | Adds shipment visibility used later |
+| T-51 | Order State Machine | Enforces valid transitions and `order_status_history` writes via `transitionOrder(...)` |
+| T-52 | Delivery Management | Provides `deliveries.delivery_status` precondition for `dispatched` |
 | T-53 | Delivery Confirmation | Owns dispatched → delivered |
-| T-55 | Seller Order Fulfillment Frontend | Consumes this API |
+| T-56 | Seller Fulfillment Interface | Consumes this API |
 
 ---
 
@@ -394,10 +399,11 @@ Test:
 - [ ] Order detail shows order and immutable line-item snapshots.
 - [ ] Cross-seller access rejected consistently.
 - [ ] Approved fulfillment transitions succeed.
-- [ ] Invalid transitions rejected with `400` or `409`.
-- [ ] `order_status_history` recorded on every transition.
+- [ ] Invalid/unknown status values rejected with `400`; invalid transitions from current state rejected with `409`.
+- [ ] `processing` → `dispatched` requires at least one dispatched shipment in `deliveries`.
+- [ ] `order_status_history` recorded on every transition via T-51.
 - [ ] State transitions executed within a transaction.
-- [ ] No buyer financial or payout fields exposed.
+- [ ] No escrow, payout eligibility, or internal customer payment details exposed (read-only `paymentStatus` permitted).
 - [ ] SQL parameterized and errors sanitized.
 - [ ] Vitest and Supertest tests pass.
 
@@ -470,8 +476,8 @@ into `main`.
 **Planning Status:** Planning specification.  
 **Implementation Status:** Not started.  
 **Testing Status:** Not started.  
-**Dependency Status:** Blocked until T-01, T-02, T-03, T-04, T-13, T-40, T-41, T-42 are implemented and test-ready.
+**Dependency Status:** Blocked until T-01, T-02, T-03, T-04, T-13, T-40, T-41, T-42, T-45, T-47, T-51, and T-52 are implemented and test-ready.
 
 ---
 
-**Important:** T-50 implements owner-scoped seller order access and approved fulfillment state transitions. All queries are scoped by the authenticated seller. Cross-seller access returns `403`. State transitions execute within a transaction with `order_status_history` recording. No buyer-sensitive financial data is exposed.
+**Important:** T-50 implements owner-scoped seller order access and approved fulfillment state transitions via T-51. All queries are scoped by the authenticated seller. Cross-seller access returns `403`. Moving an order to `dispatched` requires at least one dispatched shipment in `deliveries`. State transitions execute within a transaction with `order_status_history` recording. Only read-only `paymentStatus` is exposed; escrow, payout eligibility, and internal customer payment details remain hidden.

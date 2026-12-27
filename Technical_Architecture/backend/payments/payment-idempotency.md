@@ -74,7 +74,7 @@ All payment state-changing endpoints accept an `Idempotency-Key` header.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── payments/
             ├── services/
             │   ├── idempotency.service.js
@@ -99,15 +99,16 @@ backend/
 
 ## 5. Idempotency Storage
 
-- `idempotency_keys` table (subject to T-02 verification): key, request_hash, response_status, response_body, created_at, expires_at.
-- `provider_webhook_events` (per ERD): provider_event_id, event_type, payload, processed_at.
+- `payments.idempotency_key` (`UNIQUE NOT NULL`, per ERD §11.1) — enforces duplicate prevention on payment initiation.
+- `provider_webhook_events` (per ERD §11.5): `provider`, `provider_event_id`, `payload`, `processed_at`.
+- **Schema gap (pending ERD change):** a generic `idempotency_keys` table (`key`, `request_hash`, `response_status`, `response_body`, `created_at`, `expires_at`) is **not** in the current ERD (`db_ design.md`). Do not assume this table exists without an approved ERD/T-02 update; use `payments.idempotency_key` and `provider_webhook_events` under the current schema.
 
 ---
 
 ## 6. Dependencies
 
-Previous: T-01, T-02, T-03, T-04, T-13, T-45, T-47.  
-Future: T-48.
+Previous: T-01, T-02, T-03, T-04, T-13.  
+Consumed by: T-45, T-47, T-48.
 
 ---
 
@@ -134,4 +135,4 @@ Future: T-48.
 
 **Planning status:** Planning specification.  
 **Implementation status:** Not started.  
-**Dependency status:** Blocked until T-01, T-02, T-03, T-04, T-13, T-45, T-47 are ready.
+**Dependency status:** Blocked until T-01, T-02, T-03, T-04, and T-13 are ready.

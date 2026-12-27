@@ -253,7 +253,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             └── videos/
                 ├── controllers/
@@ -360,7 +360,7 @@ Use the existing database design defined in T-02.
 |---|---|
 | video_id | Unique video identifier |
 | product_id | References products.product_id |
-| seller_id | References sellers.seller_id |
+| seller_id | References `seller_profiles.seller_id` |
 | video_url | Protected storage reference |
 | thumbnail_url | Thumbnail reference |
 | video_title | Optional title |
@@ -378,7 +378,7 @@ Use the existing database design defined in T-02.
 
 - Video ID must be a primary key.
 - Product ID must reference products.product_id.
-- Seller ID must reference sellers.seller_id.
+- Seller ID must reference `seller_profiles.seller_id`.
 - Duration must be > 0.
 - File size must be > 0.
 - Moderation status must be one of the allowed values.

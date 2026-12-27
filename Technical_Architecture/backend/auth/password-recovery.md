@@ -274,7 +274,7 @@ Use the shared PostgreSQL connection pool from `src/database/connection.js`.
 ## 6. Backend File Structure
 
 ```text
-backend/src/modules/
+backend/src/features/
 ├── auth/
 │   ├── controllers/
 │   │   └── auth.controller.js

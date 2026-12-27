@@ -73,7 +73,7 @@ An excess payment is not included in the original checkout payment amount.
 
 The customer may submit a request for the excess. An authorized Admin must review and approve or reject it. A provider refund is created only after approval. The original checkout and payment records remain unchanged.
 
-Refund processing and ledger posting are implemented with T-56/T-57/T-58/T-46 and must remain idempotent.
+Refund processing and ledger posting are implemented with T-62/T-58/T-46 and must remain idempotent.
 
 ---
 
@@ -263,7 +263,7 @@ The request must:
 - leave the provider refund amount separate from the original amount;
 - wait for authorized Admin review.
 
-**Response:** `202 Accepted` or `200 OK` with request acknowledgment; exact fields follow T-57 Admin review contract.
+**Response:** `202 Accepted` or `200 OK` with request acknowledgment; exact fields follow T-62 refund/Admin review contract.
 
 
 ## 4. Processing Flow
@@ -316,7 +316,7 @@ T-46 owns duplicate-request and callback protection.
 
 T-47 owns payment state transitions and stock expiry transitions.
 
-T-56/T-57/T-58 own refunds, ledger postings and Admin review.
+T-62/T-58 own refunds, excess-refund Admin review, and ledger postings.
 
 This task must not bypass the state or ledger services implemented by those tasks.
 
@@ -394,7 +394,7 @@ Use the existing backend architecture established in T-01:
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── payments/
             ├── controllers/
             │   └── telebirrPayment.controller.js
@@ -429,17 +429,16 @@ Framework and file naming may differ only to match the implementation selected f
 | T-40 | Checkout creation and immutable reservation context |
 | T-41 | Immutable checkout snapshots and locked amounts |
 | T-42 | Seller child-order creation |
+| T-46 | Idempotency for requests, callbacks and ledger postings |
 
 **Related tasks**
 
 | Task | Relationship |
 |---|---|
-| T-46 | Idempotency for requests, callbacks and ledger postings |
 | T-47 | Payment state machine and stock expiry behavior |
 | T-48 | Telebirr checkout frontend |
-| T-56 | Refund and overpayment ledger effects |
-| T-57 | Admin excess-refund review |
 | T-58 | Escrow ledger integration |
+| T-62 | Payout, refund, overpayment ledger effects and Admin excess-refund review |
 
 ---
 
@@ -495,7 +494,7 @@ Test:
 - General payment state-machine implementation (T-47).
 - Generic idempotency infrastructure (T-46).
 - Telebirr frontend payment screen (T-48).
-- Refund API/ledger implementation beyond excess refund integration (T-56-T-58).
+- Refund API/ledger implementation beyond excess refund integration (T-58/T-62).
 - Seller payout release (T-61-T-63).
 - Support for additional payment providers.
 - Choosing a provider contract that has not been supplied and approved.

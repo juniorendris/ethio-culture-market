@@ -115,8 +115,8 @@ If the provider reports an overpayment, the original payment and checkout amount
   "data": {
     "paymentId": 18,
     "checkoutId": 41,
-    "state": "successful",
-    "providerVerified": true,
+    "status": "successful",
+    "verified": true,
     "amount": "2400.00",
     "currency": "ETB",
     "confirmedAt": "2026-01-03T00:05:12Z",
@@ -203,7 +203,7 @@ The state service must run the late-payment decision atomically:
    - consume the re-reservation.
 3. If stock cannot be re-reserved:
    - keep the original payment records;
-   - initiate T-45/T-56 full-refund processing;
+   - initiate T-45/T-62 full-refund processing;
    - transition to `refunded` only after the refund provider result succeeds.
 
 Do not create a duplicate checkout or duplicate child order.
@@ -239,7 +239,7 @@ The following concepts remain separate:
 | Stock reservation | T-28/T-40/T-47 |
 | Checkout paid status | T-47 |
 | Escrow holding | T-58 |
-| Refund processing | T-56/T-57 |
+| Refund processing | T-62 |
 | Seller payout eligibility | T-61/T-62/T-63 |
 | Delivery and appeal release | T-52/T-53/T-54 |
 
@@ -252,7 +252,7 @@ No successful payment state transition may itself make a seller payout eligible.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── payments/
             ├── controllers/
             │   └── payment.controller.js
@@ -286,7 +286,7 @@ Framework and file naming may differ to match the implementation established in 
 **Future:**
 
 - T-48 Telebirr payment frontend
-- T-56 refund processing
+- T-62 refund processing
 - T-58 escrow ledger
 - T-61/T-62/T-63 seller payouts
 
@@ -343,7 +343,7 @@ Test:
 
 - Telebirr initiation and provider credential management (T-45).
 - Provider callback deduplication and generic idempotency storage (T-46).
-- Refund API and ledger implementation (T-56/T-57/T-58).
+- Refund API and ledger implementation (T-58/T-62).
 - Seller payout calculations and release (T-61 through T-63).
 - Telebirr frontend (T-48).
 

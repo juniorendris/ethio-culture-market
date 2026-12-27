@@ -18,7 +18,7 @@ Implement backend category management for the Ethiopian Cultural Marketplace pro
 
 The system must support category create, update, ordering, and lifecycle operations with backend-enforced permission checks. Owner accounts have read-only visibility into categories and cannot create, update, or remove them.
 
-Categories organize Ethiopian cultural products into the initial approved categories: Traditional Ethiopian clothing, Traditional Ethiopian shoes, Handmade crafts, Cultural accessories, and Traditional gifts.
+Categories organize Ethiopian cultural products into the six Owner-approved root categories seeded by T-03: Traditional Clothing, Handicrafts and Jewelry, Home Decor and Furnishings, Coffee, Tea and Spices, Traditional Musical Instruments, and Books and Art.
 
 Category hierarchy is supported through an optional parent category reference. Lifecycle operations control whether a category is active and discoverable.
 
@@ -32,19 +32,19 @@ Category status values:
 
 - `active` — category is discoverable and may be referenced by products.
 - `inactive` — category is hidden from public discovery but retained for historical records.
-- `removed` — category is logically deleted; no new products may reference it.
+- `removed` — *(schema gap / pending ERD change: current ERD `categories.status` allows only `active` and `inactive`)* category is logically deleted; no new products may reference it.
 
 Only `active` categories are returned by public category listing endpoints.
 
 ### Ordering
 
-Categories expose a `sort_order` field used to control display order in public listings and admin interfaces. Lower values sort first. Reordering updates `sort_order` for affected categories within the same parent scope.
+Categories expose a `sort_order` field *(schema gap / pending ERD change: not present on `categories` in the current ERD)* used to control display order in public listings and admin interfaces. Lower values sort first. Reordering updates `sort_order` for affected categories within the same parent scope.
 
 ### Hierarchy
 
 Categories may reference a `parent_category_id` to form a tree. A category must not reference itself, and category references must not form cycles. Root categories have `parent_category_id = NULL`.
 
-The five initial seed categories are root categories seeded by T-03.
+The six Owner-approved initial seed categories are root categories seeded by T-03.
 
 ### Read-Only Owner Visibility
 
@@ -505,7 +505,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             ├── categories/
             │   ├── controllers/
@@ -657,19 +657,21 @@ Write routes must reject Owner accounts with `403 Forbidden` because Owner categ
 
 Use the existing database design defined in T-02 rather than creating a different categories table.
 
-**Existing categories table:**
+**Existing categories table (with schema gaps noted):**
 
 | Column | Purpose |
 |---|---|
 | category_id | Unique category identifier |
-| name | Category display name |
-| slug | URL-friendly category identifier |
+| category_name | Category display name (ERD name; exposed as `name` in API) |
+| slug | **Schema gap / pending ERD change** — URL-friendly identifier (not in current ERD) |
 | description | Optional category description |
-| parent_category_id | References categories.category_id, nullable for root categories |
-| sort_order | Display order within parent scope |
-| status | Category status (`active`, `inactive`, `removed`) |
+| parent_category_id | References `categories.category_id`, nullable for root categories |
+| sort_order | **Schema gap / pending ERD change** — display order (not in current ERD) |
+| status | Category status (`active`, `inactive` in current ERD; `removed` is a **schema gap / pending ERD change**) |
 | created_at | Category creation timestamp |
 | updated_at | Last category update timestamp |
+
+> **ERD alignment note:** Do not assume `slug`, `sort_order`, or `status = 'removed'` exist in PostgreSQL until approved and added to `db_ design.md` and `T-02`/`T-03`.
 
 **Database constraints:**
 

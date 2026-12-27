@@ -48,7 +48,7 @@ No standalone HTTP endpoint. T-42 is an internal step invoked within the T-40 ch
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── orders/
             ├── services/
             │   └── sellerChildOrder.service.js
@@ -84,7 +84,7 @@ Implement `sellerChildOrder.service.js`:
    - Set `order_id`, `seller_id`.
    - Set `delivery_fee_type`, `delivery_fee`, `delivery_fee_rule_version_id` from T-41 snapshot.
    - Set `delivery_model = 'seller_managed'` (default).
-   - Set `delivery_status = 'planned'`.
+   - Set `delivery_status = 'preparing'` (ERD-aligned; `planned` is not in the ERD `delivery_status` enum — see schema gap note below).
 4. Link order items (created by T-41) to the child order.
 5. Link shipment items (created by T-41) to the planned shipment.
 6. All operations within the T-40 transaction; rollback on any failure.
@@ -122,16 +122,18 @@ Use the existing database design defined in T-02. **All table and column definit
 **Database constraints (ERD-verified):**
 
 - Order ID must be a primary key.
-- Checkout ID must reference checkouts.checkout_id.
-- Customer ID must reference customers.customer_id.
-- Seller ID must reference sellers.seller_id.
+- Checkout ID must reference `checkouts.checkout_id`.
+- Customer ID must reference `customer_profiles.customer_id`.
+- Seller ID must reference `seller_profiles.seller_id`.
 - Order status must be one of the allowed values.
 - Payment status must be one of the allowed values.
 - Delivery ID must be a primary key.
-- Order ID must reference orders.order_id.
-- Seller ID must reference sellers.seller_id.
+- Order ID must reference `orders.order_id`.
+- Seller ID must reference `seller_profiles.seller_id`.
 - Delivery fee must be >= 0.
 - Delivery item references must be valid.
+
+**Schema gap note:** `T-40`/`T-42` use `planned` as an initial shipment label, while the current ERD (`db_ design.md` §14.1) defines `delivery_status` as `preparing`, `awaiting_pickup`, `picked_up`, `dispatched`, `in_transit`, `delivered`, `failed`, `returned`, `cancelled`. Use `preparing` until/unless the ERD adds `planned`.
 
 ---
 

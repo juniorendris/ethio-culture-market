@@ -29,7 +29,7 @@ Only products with status `approved` are returned. Non-approved products return 
 ### Included Data
 
 - Product fields (name, description, price, currency, delivery settings, status).
-- Category attribution (name, slug).
+- Category attribution (name; `slug` is a **schema gap / pending ERD change** — not in current ERD).
 - Seller attribution (seller ID, shop name).
 - Variants (SKU, name, price, stock, status).
 - Images (URL, sort order, primary flag).
@@ -146,7 +146,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             └── products/
                 ├── controllers/

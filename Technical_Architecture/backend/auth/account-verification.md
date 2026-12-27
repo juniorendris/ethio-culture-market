@@ -154,7 +154,7 @@ Use the existing T-01 architecture.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         ├── auth/
         │   ├── controllers/
         │   │   └── auth.controller.js

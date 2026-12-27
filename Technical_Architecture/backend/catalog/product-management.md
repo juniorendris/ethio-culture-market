@@ -602,7 +602,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             ├── products/
             │   ├── controllers/
@@ -788,64 +788,65 @@ All write routes reject non-seller roles and cross-seller access with `403 Forbi
 
 Use the existing database design defined in T-02 rather than creating different tables.
 
-**Existing products table:**
+**Existing products table (with ERD column names and schema gaps noted):**
 
 | Column | Purpose |
 |---|---|
 | product_id | Unique product identifier |
-| seller_id | References sellers.seller_id |
-| category_id | References categories.category_id |
-| name | Product display name |
-| slug | URL-friendly product identifier |
+| seller_id | References `seller_profiles.seller_id` |
+| category_id | Assigned via join table `product_categories` (not a column on `products` in current ERD) |
+| product_name | Product display name (ERD name; exposed as `name` in API) |
+| slug | **Schema gap / pending ERD change** — URL-friendly identifier (not in current ERD) |
 | description | Optional product description |
-| base_price | Product base price, greater than zero |
-| currency | Product currency code |
+| base_price | **Schema gap / pending ERD change** — pricing lives on `product_variants.price` in current ERD |
+| currency | **Schema gap / pending ERD change** — `ETB` default is on checkout/order tables, not `products` |
 | delivery_fee_type | Listing delivery setting (`free` or `fixed`) |
 | delivery_fee | Configured fixed-fee value; `0` when `free` |
-| status | Product status (`draft`, `active`, `inactive`, `removed`) |
+| product_status | Product status (`draft`, `pending_review`, `approved`, `rejected`, `inactive` in current ERD; `active`/`removed` are **not** ERD values) |
 | created_at | Product creation timestamp |
 | updated_at | Last product update timestamp |
 
-**Existing product_variants table:**
+**Existing product_variants table (ERD-aligned):**
 
 | Column | Purpose |
 |---|---|
 | variant_id | Unique variant identifier |
-| product_id | References products.product_id |
-| sku | Variant stock-keeping unit |
-| name | Variant display name |
+| product_id | References `products.product_id` |
+| sku | Variant stock-keeping unit (`UNIQUE`) |
+| variant_name | Variant display name (ERD name) |
 | price | Variant price, greater than zero |
-| stock | Variant stock quantity, non-negative |
-| status | Variant status |
+| stock_quantity | Physical stock quantity, non-negative |
+| reserved_quantity | Units reserved by active checkouts |
 | created_at | Variant creation timestamp |
 | updated_at | Last variant update timestamp |
 
-**Existing product_images table:**
+**Existing product_images table (ERD-aligned):**
 
 | Column | Purpose |
 |---|---|
 | image_id | Unique image identifier |
-| product_id | References products.product_id |
-| url | Public image URL |
-| sort_order | Image display order |
+| product_id | References `products.product_id` |
+| image_url | Storage reference (ERD name; exposed as `url` in API) |
+| display_order | Image display order (ERD name; not `sort_order`) |
 | is_primary | Whether this is the primary image |
+| moderation_status | `pending`, `approved`, `rejected` |
 | created_at | Image creation timestamp |
 
 **Database constraints:**
 
 - Product ID must be a primary key.
-- Seller ID must reference sellers.seller_id.
-- Category ID must reference categories.category_id.
-- Name must not be null.
-- Base price must be greater than zero.
-- Status must be one of `draft`, `active`, `inactive`, `removed`.
+- Seller ID must reference `seller_profiles.seller_id`.
+- Categories link via `product_categories` (`category_id` references `categories.category_id`).
+- `product_name` must not be null.
+- Variant `price` must be greater than zero.
+- `product_status` must be one of `draft`, `pending_review`, `approved`, `rejected`, `inactive` (per current ERD).
 - Variant ID must be a primary key.
-- Product ID must reference products.product_id.
-- SKU must be unique within the product.
+- Product ID must reference `products.product_id`.
+- SKU must be unique.
 - Variant price must be greater than zero.
-- Variant stock must be non-negative.
+- `stock_quantity` and `reserved_quantity` must be non-negative, with `reserved_quantity <= stock_quantity`.
 - Image ID must be a primary key.
-- Product ID must reference products.product_id.
+- Product ID must reference `products.product_id`.
 
 **Recommended PostgreSQL constraints:**
 

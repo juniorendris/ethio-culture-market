@@ -36,7 +36,7 @@ During checkout, stock is reserved atomically using `reserved_quantity`. Availab
 
 ### Stock Movements
 
-Every stock change creates an immutable record in `inventory_movements` with reason, quantity, and actor.
+Every stock change creates an immutable record in `stock_movements` with reason, quantity, and actor.
 
 ### Negative Inventory Prevention
 
@@ -336,7 +336,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             └── inventory/
                 ├── controllers/
@@ -450,10 +450,12 @@ Connect each route to:
 
 Use the existing database design defined in T-02.
 
-**Existing tables:**
+**Existing tables (with schema gap noted):**
 
-- `product_variants`: `stock_quantity`, `reserved_quantity`, `stock_ceiling`.
-- `inventory_movements`: movement records.
+- `product_variants`: `stock_quantity`, `reserved_quantity`. *(`stock_ceiling` is a **schema gap / pending ERD change** — not present on `product_variants` in the current ERD.)*
+- `stock_movements`: movement records (ERD table name; not `inventory_movements`).
+
+> **ERD alignment note:** Do not add or rely on `product_variants.stock_ceiling` in migrations until approved and added to `db_ design.md` and `T-02`/`T-03`.
 
 **Database constraints:**
 
@@ -487,7 +489,7 @@ Zero rows updated means insufficient stock.
 4. Validate resulting stock is non-negative and within ceiling.
 5. Acquire a shared pool client and begin a transaction.
 6. Update `stock_quantity`.
-7. Insert an `inventory_movements` record.
+7. Insert a `stock_movements` record.
 8. Commit; otherwise roll back.
 9. Return HTTP `200 OK` with previous and new stock.
 10. Release the database client.
@@ -683,7 +685,7 @@ Use the isolated test database defined by T-01. Tests must cover seller isolatio
 **Implementation prerequisites:**
 
 - T-01 configuration, shared PostgreSQL pool, centralized error handling, Vitest and Supertest are available.
-- T-02 defines the `product_variants` and `inventory_movements` table structures.
+- T-02 defines the `product_variants` and `stock_movements` table structures.
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
 - T-13 provides authentication and authorization middleware and the `inventory.update` permission check.

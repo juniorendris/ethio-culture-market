@@ -87,12 +87,13 @@ The platform initially targets customers in Ethiopia, uses **Ethiopian Birr (ETB
 - Shop profile management and product CRUD with stock/price validation.
 
 ### 4.3 Product Catalog, Search & Short-Form Video Feed
-- Initial categories:
-  - Traditional Ethiopian clothing
-  - Traditional Ethiopian shoes
-  - Handmade crafts
-  - Cultural accessories
-  - Traditional gifts
+- Initial six Owner-approved root categories (seeded by T-03):
+  - Traditional Clothing
+  - Handicrafts and Jewelry
+  - Home Decor and Furnishings
+  - Coffee, Tea and Spices
+  - Traditional Musical Instruments
+  - Books and Art
 - Search, category filtering, price range filtering, stock availability, moderation status, and seller attribution.
 - **Short-Form Product Video Feed:** Vertical, swipeable short-video feed (TikTok-style) where approved sellers post concise showcase videos linked directly to their product listings, subject to moderation rules. Uploads are size/length limited (default 60 seconds, 100 MB) and processed by a managed video service with adaptive streaming for mobile networks.
 

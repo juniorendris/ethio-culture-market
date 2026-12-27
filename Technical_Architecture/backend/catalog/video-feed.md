@@ -171,7 +171,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             └── videos/
                 ├── controllers/
@@ -269,7 +269,7 @@ Use the existing database design defined in T-02.
 
 Ensure indexes exist on:
 - `product_videos.moderation_status`
-- `product_videos.processing_status` (or equivalent)
+- `product_videos.processing_status` (**schema gap / pending ERD change** — not in current ERD)
 - `product_videos.uploaded_at`
 - `product_videos.product_id`
 - `product_videos.display_order`

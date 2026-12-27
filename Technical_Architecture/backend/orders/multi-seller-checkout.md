@@ -89,7 +89,7 @@ Or with a new address:
     "subCity": "Bole",
     "woreda": "03",
     "houseNumber": "123",
-    "landmark": "Near Bole Airport"
+    "additionalDetails": "Near Bole Airport"
   }
 }
 ```
@@ -236,7 +236,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── orders/
             ├── controllers/
             │   └── checkout.controller.js
@@ -271,7 +271,7 @@ Implement validation in `checkout.validation.js`.
 Validate:
 
 - `addressId` is a positive integer when provided.
-- `address` object has required fields (fullName, phone, region, city) when provided.
+- `address` object has required fields (fullName, phone, region, city) when provided. Optional `additionalDetails` maps to `customer_addresses.additional_details` / `order_delivery_addresses.additional_details` (no `landmark` column exists in the ERD).
 - At least one of `addressId` or `address` is provided.
 - Reject unknown request fields with `400 Bad Request`.
 
@@ -347,24 +347,26 @@ Connect each route to authentication and authorization middleware (T-13, `custom
 
 Use the existing database design defined in T-02.
 
-**Existing tables:**
+**Existing tables (ERD-aligned):**
 
-- `checkouts` (checkout_id, customer_id, address_id, status, total_amount, currency, reservation_expires_at, created_at, updated_at).
-- `orders` (order_id, checkout_id, seller_id, status, subtotal, created_at, updated_at).
-- `shipments` (shipment_id, order_id, status, created_at, updated_at).
+- `checkouts` (checkout_id, customer_id, cart_id, checkout_status, subtotal, delivery_total, commission_total, total_amount, currency, appeal_window_hours, appeal_window_setting_version_id, payment_deadline, created_at, updated_at). *(API field `reservationExpiresAt` maps to `payment_deadline` / `stock_reservations.expires_at`.)*
+- `orders` (order_id, checkout_id, order_number, customer_id, seller_id, order_status, payment_status, subtotal, delivery_total, commission_total, total_amount, currency, created_at, updated_at).
+- `deliveries` (delivery_id, order_id, seller_id, delivery_fee_type, delivery_fee, delivery_fee_rule_version_id, currency, delivery_model, delivery_status, created_at, updated_at).
+- `delivery_items` (delivery_item_id, delivery_id, order_item_id, quantity, created_at).
 - `checkout_items` / `order_items` (item snapshots).
+- `customer_addresses` (selected delivery address snapshot copied into `order_delivery_addresses`).
 
 **Database constraints:**
 
 - Checkout ID must be a primary key.
-- Customer ID must reference customers.customer_id.
-- Address ID must reference addresses.address_id.
+- Customer ID must reference `customer_profiles.customer_id`.
+- Source address ID (when selected from saved addresses) must reference `customer_addresses.address_id`.
 - Order ID must be a primary key.
-- Checkout ID must reference checkouts.checkout_id.
-- Seller ID must reference sellers.seller_id.
-- Shipment ID must be a primary key.
-- Order ID must reference orders.order_id.
-- Status must be one of the allowed values.
+- Checkout ID must reference `checkouts.checkout_id`.
+- Seller ID must reference `seller_profiles.seller_id`.
+- Delivery ID must be a primary key.
+- Order ID must reference `orders.order_id`.
+- Status values must match the ERD enums (`checkout_status`, `order_status`, `delivery_status`).
 
 **Reservation TTL:**
 
@@ -587,7 +589,7 @@ Use the isolated test database defined by T-01. Tests must cover atomic reservat
 **Implementation prerequisites:**
 
 - T-01 configuration, shared PostgreSQL pool, centralized error handling, Vitest and Supertest are available.
-- T-02 defines the `checkouts`, `orders`, `shipments`, `addresses`, `carts`, `cart_items` table structures.
+- T-02 defines the `checkouts`, `orders`, `deliveries`, `delivery_items`, `customer_addresses`, `carts`, `cart_items` table structures.
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
 - T-13 provides authentication and authorization middleware and the `customer` role check.

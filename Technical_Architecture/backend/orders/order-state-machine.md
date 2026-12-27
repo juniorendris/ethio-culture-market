@@ -152,7 +152,7 @@ T-51 is not a standalone HTTP endpoint. It is a shared service/utility consumed 
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── orders/
             ├── services/
             │   └── order-state-machine.service.js
@@ -179,7 +179,7 @@ backend/
    - Update `orders.order_status` within a transaction.
    - Insert a row into `order_status_history` with actor, old status, new status, and notes.
    - Update relevant timestamps (`confirmed_at`, `delivered_at`, etc.).
-5. Reject invalid transitions with `400` or `409`.
+5. Reject malformed/unknown status values with `400 Bad Request` and invalid transitions from the current state with `409 Conflict`.
 6. Reject unauthorized transitions with `403`.
 7. Ensure idempotency: repeated application of the same transition must not create duplicate history entries.
 8. Use parameterized SQL for all database operations.
@@ -251,7 +251,7 @@ Use the existing database design defined in T-02. **All table and column definit
 Test:
 
 - valid order transitions for each allowed path;
-- invalid transitions rejected with `400` or `409`;
+- invalid transitions from current state rejected with `409 Conflict`; unknown/malformed status values rejected with `400 Bad Request`;
 - unauthorized role transitions rejected with `403`;
 - idempotent repeated transitions;
 - `order_status_history` row created on every transition;
@@ -270,7 +270,7 @@ Test:
 
 - [ ] Order state machine defined with all valid transitions.
 - [ ] Role-based authorization enforced for each transition.
-- [ ] Invalid transitions rejected with `400` or `409`.
+- [ ] Unknown/malformed status values rejected with `400`; invalid transitions from current state rejected with `409`.
 - [ ] Unauthorized transitions rejected with `403`.
 - [ ] `order_status_history` recorded on every transition.
 - [ ] State transitions executed within a transaction.

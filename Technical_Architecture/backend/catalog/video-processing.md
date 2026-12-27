@@ -163,7 +163,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             └── videos/
                 ├── services/
@@ -227,7 +227,7 @@ Implement `POST /api/seller/videos/:videoId/retry` for failed videos, re-submitt
 
 Use the existing database design defined in T-02.
 
-The `product_videos` table stores processing status and playback references. Ensure:
+The `product_videos` table stores processing status and playback references. **Schema gap / pending ERD change:** `processing_status`, retry count, playback URL (separate from `video_url`), and processing error fields are **not** present on `product_videos` in the current ERD (`db_ design.md` §6.4). Do not assume these columns exist in migrations until approved and added to `db_ design.md` and `T-02`/`T-03`. Ensure (once approved):
 
 - Processing status values: `pending`, `processing`, `ready`, `failed`.
 - Playback URL and thumbnail URL are stored after successful processing.

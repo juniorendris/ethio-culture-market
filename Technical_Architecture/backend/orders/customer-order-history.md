@@ -244,26 +244,26 @@ The count query and list query must use the same ownership and status filter.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── orders/
             ├── controllers/
-            │   └── order.controller.js
+            │   └── customer-order.controller.js
             ├── services/
             │   └── order-history.service.js
             ├── models/
-            │   └── order.model.js
+            │   └── customer-order.model.js
             └── routes/
-                └── order.routes.js
+                └── customer-order.routes.js
 ```
 
 ### File Responsibilities
 
 | File | Responsibility |
 |---|---|
-| `order.controller.js` | Validate requests and return normalized API responses |
+| `customer-order.controller.js` | Validate requests and return normalized API responses |
 | `order-history.service.js` | Ownership checks, pagination, projection and sibling grouping |
-| `order.model.js` | Parameterized order database reads |
-| `order.routes.js` | Customer-authenticated order routes |
+| `customer-order.model.js` | Parameterized customer order database reads |
+| `customer-order.routes.js` | Customer-authenticated order routes |
 
 ---
 
@@ -274,7 +274,7 @@ backend/
 3. Validate pagination and status filter values.
 4. Use parameterized SQL for every ownership, pagination and detail query.
 5. Read seller-specific orders from `orders`.
-6. Join seller public profile fields only for the approved store-name projection.
+6. Join seller public profile fields only for the approved `shop_name` projection (serialized as `storeName` if kept by the public contract).
 7. Read detail snapshots from `order_items` and `order_delivery_addresses`.
 8. Fetch sibling child orders by `checkout_id` after ownership is verified.
 9. Return immutable data exactly as snapshotted at checkout.

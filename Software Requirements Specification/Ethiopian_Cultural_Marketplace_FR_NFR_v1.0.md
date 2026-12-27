@@ -134,7 +134,7 @@ The system shall support five roles: **Customer**, **Seller**, **Admin**, **Supe
 - Gate Admin actions by Super Admin-assigned permissions; block Admin edits to Admin, Super Admin, or Owner accounts.
 
 ### FR-17: Category Management
-- Support create/update/lifecycle management of initial categories (traditional clothing, traditional shoes, handmade crafts, cultural accessories, traditional gifts) by authorized staff; read-only for Owner.
+- Support create/update/lifecycle management of the six Owner-approved root categories seeded by T-03 (Traditional Clothing, Handicrafts and Jewelry, Home Decor and Furnishings, Coffee, Tea and Spices, Traditional Musical Instruments, and Books and Art) by authorized staff; read-only for Owner.
 
 ### FR-18: Payment Processing
 - Integrate Telebirr with server-side verification, idempotency keys, and states (`initiated`, `pending`, `successful`, `failed`, `expired`, `partially_refunded`, `refunded`); `successful` means provider-verified paid. Reject unverified client confirmations.

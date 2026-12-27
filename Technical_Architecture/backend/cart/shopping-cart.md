@@ -350,7 +350,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── cart/
             ├── controllers/
             │   └── cart.controller.js
@@ -458,21 +458,20 @@ Connect each route to authentication and authorization middleware (T-13, `custom
 
 Use the existing database design defined in T-02.
 
-**Existing tables:**
+**Existing tables (ERD-aligned):**
 
 - `carts` (cart_id, customer_id, status, created_at, updated_at).
-- `cart_items` (item_id, cart_id, product_id, variant_id, quantity, created_at, updated_at).
+- `cart_items` (cart_item_id, cart_id, variant_id, quantity, added_at, updated_at). *(No `product_id` column on `cart_items` in ERD; product is resolved via `product_variants.product_id`.)*
 
 **Database constraints:**
 
 - Cart ID must be a primary key.
-- Customer ID must reference customers.customer_id.
-- Item ID must be a primary key.
-- Cart ID must reference carts.cart_id.
-- Product ID must reference products.product_id.
-- Variant ID must reference product_variants.variant_id.
+- Customer ID must reference `customer_profiles.customer_id`.
+- `cart_item_id` must be a primary key.
+- Cart ID must reference `carts.cart_id`.
+- Variant ID must reference `product_variants.variant_id`.
 - Quantity must be >= 1.
-- Unique constraint on (cart_id, product_id, variant_id).
+- Unique constraint on `(cart_id, variant_id)`.
 
 ---
 

@@ -5,7 +5,7 @@
 **Task ID:** T-41  
 **Task Name:** Checkout Snapshot Persistence  
 **Version:** 1.4  
-**Status:** Planning Specification — Not frozen. Blocked on Owner decisions (locking representation, `locked_at`) and input-contract finalization. Database definitions subject to T-02 ERD confirmation.  
+**Status:** Planning Specification — Proposed (ERD-aligned; no `locked_at` column added)  
 **Reference:** `/backend/orders/checkout-snapshots.md` (proposed)  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
@@ -45,7 +45,7 @@ Per shipment:
 
 ### Locking
 
-Shipment contents and fees are locked before payment. Once locked, they cannot be modified. The representation of "locked" (a `locked_at` timestamp column vs. a status flag) and the semantics of `locked_at` are pending Owner approval (see §11).
+Shipment contents and fees are locked before payment. Once locked, they cannot be modified. Following the current ERD (`deliveries` has no `locked_at` column), locking is enforced by immutability rules at checkout creation rather than by adding a new column.
 
 ### Setting Versions
 
@@ -115,7 +115,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── orders/
             ├── services/
             │   └── checkoutSnapshot.service.js
@@ -174,16 +174,16 @@ All snapshot inserts must use the T-40 transaction client. No separate pool conn
 
 ### Step 3: Database Requirements
 
-Use the existing database design defined in T-02. **All table and column definitions below are subject to verification against the T-02 ERD, which is not available in this repository.**
+Use the existing database design defined in T-02 (`Database Design (ERD)/db_ design.md`).
 
-**Existing tables (pending T-02 verification):**
+**Existing tables (ERD-aligned):**
 
-- `order_items` (order_item_id, order_id, checkout_item_id, variant_id, product_name, variant_details, sku, quantity, unit_price, product_delivery_fee_type, product_delivery_fee, delivery_fee_rule_version_id, calculated_delivery_fee, line_subtotal, discounted_merchandise_amount, commission_rate, commission_setting_version_id, commission_amount, created_at). [ERD-aligned]
-- `deliveries` (delivery_id, order_id, seller_id, delivery_fee_type, delivery_fee, delivery_fee_rule_version_id, currency, delivery_model, delivery_status, ... , created_at, updated_at). [ERD-aligned]
-- `delivery_items` (delivery_id, order_item_id, quantity). [ERD-aligned]
-- `locked_at` is NOT present in the ERD `deliveries` table; locking representation remains a pending Owner decision (proposed addition).
+- `order_items` (order_item_id, order_id, checkout_item_id, variant_id, product_name, variant_details, sku, quantity, unit_price, product_delivery_fee_type, product_delivery_fee, delivery_fee_rule_version_id, calculated_delivery_fee, line_subtotal, discounted_merchandise_amount, commission_rate, commission_setting_version_id, commission_amount, created_at).
+- `deliveries` (delivery_id, order_id, seller_id, delivery_fee_type, delivery_fee, delivery_fee_rule_version_id, currency, delivery_model, delivery_status, ... , created_at, updated_at).
+- `delivery_items` (delivery_id, order_item_id, quantity).
+- No `locked_at` column is added to `deliveries`; shipment contents and fees are locked by immutability rules at checkout creation (ERD-aligned).
 
-**Database constraints (pending T-02 verification):**
+**Database constraints (ERD-verified):**
 
 - Order item ID must be a primary key.
 - Order ID must reference orders.order_id.
@@ -346,12 +346,12 @@ Use the isolated test database defined by T-01. Tests must cover snapshot comple
 **Implementation prerequisites:**
 
 - T-01 configuration, shared PostgreSQL pool, centralized error handling, Vitest and Supertest are available.
-- T-02 defines the `order_items`, `shipments`, `shipment_items` table structures (pending verification).
+- T-02 defines the `order_items`, `deliveries`, `delivery_items` table structures (per ERD).
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
 - T-13 provides authentication and authorization middleware.
 - T-40 provides multi-seller checkout; snapshots are created during checkout.
-- The database migration defining order items, shipments, and shipment items has been applied (pending T-02 verification).
+- The database migration defining `order_items`, `deliveries`, and `delivery_items` has been applied.
 
 **Related future tasks:**
 
@@ -384,14 +384,14 @@ These features will be implemented in their respective tasks.
 **Milestone:** 6 — Shopping Cart and Multi-Vendor Checkout  
 **Version:** 1.4
 
-**Planning Status:** Planning specification. Not frozen.  
+**Planning Status:** Planning specification — ERD-aligned.  
 **Implementation Status:** Not started.  
 **Testing Status:** Not started.  
-**Dependency Status:** Blocked until T-01, T-02, T-03, T-04, T-13, and T-40 are implemented and test-ready; additionally blocked on Owner decisions (locking representation, `locked_at`) and input-contract finalization.
+**Dependency Status:** Blocked until T-01, T-02, T-03, T-04, T-13, and T-40 are implemented and test-ready.
 
 ---
 
-**Important:** T-41 implements checkout snapshot persistence. All purchase-time data is stored as immutable snapshots on order items and shipments, including setting versions. Snapshots are created within the T-40 transaction. Database definitions are subject to T-02 ERD confirmation. T-42 is an anticipated consumer pending its own specification.
+**Important:** T-41 implements checkout snapshot persistence. All purchase-time data is stored as immutable snapshots on `order_items`, `deliveries`, and `delivery_items`, including setting versions. Snapshots are created within the T-40 transaction and consumed by T-42.
 
 ---
 
@@ -400,26 +400,11 @@ These features will be implemented in their respective tasks.
 - T-40 v1.0 creates parent checkout, seller child orders, and planned shipments within a single transaction (confirmed from T-40 spec).
 - T-41 persists immutable snapshots within that same transaction (confirmed).
 - Snapshots include product, variant, price, discounted amount, delivery fee, commission, currency, setting versions (confirmed).
-- Commission formula: `commission_amount = discounted_merchandise_amount × commission_rate`, round half-up to 2 decimals (confirmed in v1.4).
-- Immutability: `order_items` and `shipment_items` fully immutable; `shipments` mutable only for `status` and `updated_at` (confirmed).
+- Commission formula: `commission_amount = discounted_merchandise_amount × commission_rate`, round half-away-from-zero to 2 decimals (Owner-approved in ERD §1.4).
+- Immutability: `order_items` and `delivery_items` are fully immutable; `deliveries` contents and fee snapshot are locked at checkout creation (no `locked_at` column added — ERD-aligned).
 
-## Pending Owner Decisions
+## Deferred / Remaining Items
 
-- **Blocking:** locking representation (`locked_at` timestamp column vs. status flag).
-- **Blocking:** `locked_at` semantics (when set, who sets it).
 - **Deferrable:** alternate delivery-fee rule formulas.
 - **Deferrable:** partial delivery handling.
-
-## Pending Specification Verification
-
-- T-02 ERD: table/column definitions, types, constraints, timestamps (ERD not available in repository).
-- T-42: consumption contract and whether it requires pre-existing shipment items (spec not available in repository).
-
-## Exact Blockers to Freezing T-41
-
-1. Owner decision on locking representation and `locked_at` semantics.
-2. Finalization of the input contract (`orderGroups` + `settingVersions`) with T-40.
-3. Verification of database definitions against T-02 ERD.
-4. Confirmation of T-42's consumption expectations once T-42 is authored.
-
-T-41 v1.4 is not implementation-ready and must not be frozen until the above blockers are resolved.
+- **Alignment note:** finalize the exact `orderGroups` + `settingVersions` payload shape between T-40, T-41, and T-42 during implementation.

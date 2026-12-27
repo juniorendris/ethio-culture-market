@@ -226,7 +226,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         ├── auth/
         │   ├── controllers/
         │   │   └── auth.controller.js

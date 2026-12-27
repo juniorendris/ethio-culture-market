@@ -32,7 +32,7 @@ Videos move through `pending`, `approved`, `rejected`, `hidden`, and `removed` s
 
 ### Visibility
 
-Only videos with `moderation_status = 'approved'` AND `processing_status = 'ready'` are publicly displayed.
+Only videos with `moderation_status = 'approved'` AND `processing_status = 'ready'` *(note: `processing_status` is a **schema gap / pending ERD change** — not present on `product_videos` in the current ERD)* are publicly displayed.
 
 ### Moderation History
 
@@ -370,7 +370,7 @@ Use the existing backend architecture established in T-01.
 ```text
 backend/
 └── src/
-    └── modules/
+    └── features/
         └── catalog/
             └── videos/
                 ├── controllers/
