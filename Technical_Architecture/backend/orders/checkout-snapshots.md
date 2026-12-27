@@ -6,7 +6,7 @@
 **Task Name:** Checkout Snapshot Persistence  
 **Version:** 1.4  
 **Status:** Planning Specification — Proposed (ERD-aligned; no `locked_at` column added)  
-**Reference:** `/backend/orders/checkout-snapshots.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/orders/checkout-snapshots.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -209,9 +209,9 @@ CHECK (commission_amount >= 0)
 
 ## 5. Snapshot Logic
 
-1. T-40 calls the snapshot service during checkout.
-2. For each cart item (matched via orderGroups), create an order item snapshot.
-3. For each shipment, create a shipment snapshot with locked contents.
+1. T-40 calls the snapshot service **after** T-42 creates the parent `orders` and `deliveries` rows (so `order_id` and `delivery_id` satisfy foreign keys).
+2. For each cart item (matched via orderGroups), create an order item snapshot in `order_items`.
+3. For each shipment, insert the locked item quantities in `delivery_items` (and copy the delivery address snapshot into `order_delivery_addresses`).
 4. All inserts occur within the T-40 transaction.
 5. On success, snapshots are persisted. On failure, roll back (T-40 handles rollback).
 

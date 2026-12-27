@@ -6,7 +6,7 @@
 **Task Name:** Public Short-Video Feed  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-06/T-07/T-36  
-**Reference:** `/frontend/products/video-feed.md` (proposed)  
+**Reference:** `/Technical_Architecture/frontend/products/video-feed.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

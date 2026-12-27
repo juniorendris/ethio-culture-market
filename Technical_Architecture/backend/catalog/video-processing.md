@@ -6,7 +6,7 @@
 **Task Name:** Video Processing Pipeline  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-33  
-**Reference:** `/backend/catalog/video-processing.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/video-processing.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -117,7 +117,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `video.upload` |
+| Permission | `manage_product_videos` |
 
 **Path parameters:**
 

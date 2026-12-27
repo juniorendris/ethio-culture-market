@@ -6,7 +6,7 @@
 **Task Name:** Product Approval Workflow  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-24  
-**Reference:** `/backend/catalog/product-moderation.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/product-moderation.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -16,7 +16,7 @@
 
 Implement the product approval workflow for the Ethiopian Cultural Marketplace.
 
-Products move through `pending_review`, `approved`, `rejected`, `inactive`, and `removed` states. Only approved products become publicly visible. Admins/Super Admins with the `product.approve` permission review pending products and record a decision with notes. All decisions are append-only audit records.
+Products move through `pending_review`, `approved`, `rejected`, `inactive`, and `removed` states. Only approved products become publicly visible. Admins/Super Admins with the `approve_products` permission review pending products and record a decision with notes. All decisions are append-only audit records.
 
 ---
 
@@ -39,11 +39,11 @@ A seller submits a `draft` product for review, transitioning it to `pending_revi
 
 ### Approval
 
-An Admin/Super Admin with `product.approve` permission approves a `pending_review` product, transitioning it to `approved`. Approval creates an append-only record in `product_approval_history`.
+An Admin/Super Admin with `approve_products` permission approves a `pending_review` product, transitioning it to `approved`. Approval creates an append-only record in `product_approval_history`.
 
 ### Rejection
 
-An Admin/Super Admin with `product.approve` permission rejects a `pending_review` product, transitioning it to `rejected` and providing review notes. Rejection creates an append-only record in `product_approval_history`.
+An Admin/Super Admin with `approve_products` permission rejects a `pending_review` product, transitioning it to `rejected` and providing review notes. Rejection creates an append-only record in `product_approval_history`.
 
 ### Resubmission
 
@@ -79,7 +79,7 @@ Only `approved` products are visible in public product listing and search endpoi
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `product.update` |
+| Permission | `manage_products` |
 
 **Path parameters:**
 
@@ -132,7 +132,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin` |
-| Permission | `product.approve` |
+| Permission | `approve_products` |
 
 **Path parameters:**
 
@@ -199,7 +199,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin` |
-| Permission | `product.approve` |
+| Permission | `approve_products` |
 
 **Path parameters:**
 
@@ -266,7 +266,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin`, `owner` |
-| Permission | `product.approve` |
+| Permission | `approve_products` |
 
 **Path parameters:**
 
@@ -330,7 +330,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin`, `owner` |
-| Permission | `product.approve` |
+| Permission | `approve_products` |
 
 **Query parameters:**
 
@@ -468,7 +468,7 @@ Implement moderation service in `productModeration.service.js`.
 The service must:
 
 1. Receive validated moderation input.
-2. Verify the authenticated user's role and `product.approve` permission through T-13.
+2. Verify the authenticated user's role and `approve_products` permission through T-13.
 3. Verify the target product exists.
 4. Verify the product is in the correct state for the requested transition.
    - Submit: `draft` or `rejected` → `pending_review`.
@@ -554,7 +554,7 @@ Use the existing database design defined in T-02.
 ### Approve Product
 
 1. Client sends an approve request.
-2. Apply authentication and `product.approve` permission checks.
+2. Apply authentication and `approve_products` permission checks.
 3. Verify the product exists.
 4. Verify the product is in `pending_review` state.
 5. Acquire a shared pool client and begin a transaction.
@@ -567,7 +567,7 @@ Use the existing database design defined in T-02.
 ### Reject Product
 
 1. Client sends a reject request.
-2. Apply authentication and `product.approve` permission checks.
+2. Apply authentication and `approve_products` permission checks.
 3. Verify the product exists.
 4. Verify the product is in `pending_review` state.
 5. Validate review notes are provided.
@@ -772,7 +772,7 @@ Use the isolated test database defined by T-01. Tests must cover state transitio
 - T-02 defines the `products` and `product_approval_history` table structures.
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
-- T-13 provides authentication and authorization middleware and the `product.approve` permission check.
+- T-13 provides authentication and authorization middleware and the `approve_products` permission check.
 - T-24 provides product management endpoints that feed into the approval workflow.
 - The database migration defining products and approval history has been applied.
 

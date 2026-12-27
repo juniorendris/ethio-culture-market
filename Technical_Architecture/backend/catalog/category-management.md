@@ -180,7 +180,7 @@ Example:
 | Access | Restricted |
 | Content-Type | application/json |
 | Authentication | Required |
-| Permission | `category.create` |
+| Permission | `manage_categories` |
 
 **Request body:**
 
@@ -265,7 +265,7 @@ Example:
 | Access | Restricted |
 | Content-Type | application/json |
 | Authentication | Required |
-| Permission | `category.update` |
+| Permission | `manage_categories` |
 
 **Path parameters:**
 
@@ -343,7 +343,7 @@ Example:
 | Access | Restricted |
 | Content-Type | application/json |
 | Authentication | Required |
-| Permission | `category.update` |
+| Permission | `manage_categories` |
 
 **Path parameters:**
 
@@ -414,7 +414,7 @@ Example:
 | Access | Restricted |
 | Content-Type | application/json |
 | Authentication | Required |
-| Permission | `category.delete` |
+| Permission | `manage_categories` |
 
 **Path parameters:**
 
@@ -462,7 +462,7 @@ Example:
 | Access | Restricted |
 | Content-Type | application/json |
 | Authentication | Required |
-| Permission | `category.delete` |
+| Permission | `manage_categories` |
 
 **Behavior:** Sets the category status to `removed` (soft delete). Products referencing the category are not automatically re-categorized; product-category validation is enforced separately by product management tasks.
 
@@ -646,10 +646,10 @@ Final endpoints:
 
 - `GET /api/categories` — public.
 - `GET /api/categories/:categoryId` — public.
-- `POST /api/categories` — authenticated, `category.create` permission.
-- `PUT /api/categories/:categoryId` — authenticated, `category.update` permission.
-- `PATCH /api/categories/:categoryId/order` — authenticated, `category.update` permission.
-- `DELETE /api/categories/:categoryId` — authenticated, `category.delete` permission.
+- `POST /api/categories` — authenticated, `manage_categories` permission.
+- `PUT /api/categories/:categoryId` — authenticated, `manage_categories` permission.
+- `PATCH /api/categories/:categoryId/order` — authenticated, `manage_categories` permission.
+- `DELETE /api/categories/:categoryId` — authenticated, `manage_categories` permission.
 
 Write routes must reject Owner accounts with `403 Forbidden` because Owner category access is read-only.
 
@@ -706,7 +706,7 @@ The category management process follows these steps:
 ### Create Category
 
 1. Client sends a category creation request.
-2. Apply authentication and `category.create` permission checks; reject unauthenticated or unauthorized requests, including Owner accounts.
+2. Apply authentication and `manage_categories` permission checks; reject unauthenticated or unauthorized requests, including Owner accounts.
 3. Validate name, slug, description, parent ID, and sort order; reject invalid input before database access.
 4. Verify parent category existence when `parentId` is provided.
 5. Prevent self-references and cycles.
@@ -720,7 +720,7 @@ The category management process follows these steps:
 ### Update Category
 
 1. Client sends a category update request.
-2. Apply authentication and `category.update` permission checks; reject Owner accounts.
+2. Apply authentication and `manage_categories` permission checks; reject Owner accounts.
 3. Verify the target category exists; return `404` otherwise.
 4. Validate provided fields.
 5. Verify updated name and slug remain unique within the same parent scope, excluding the target.
@@ -734,7 +734,7 @@ The category management process follows these steps:
 ### Reorder Category
 
 1. Client sends a reorder request with a new `sortOrder`.
-2. Apply authentication and `category.update` permission checks; reject Owner accounts.
+2. Apply authentication and `manage_categories` permission checks; reject Owner accounts.
 3. Verify the target category exists; return `404` otherwise.
 4. Validate `sortOrder` is a non-negative integer.
 5. Acquire a shared pool client and begin a transaction.
@@ -746,7 +746,7 @@ The category management process follows these steps:
 ### Remove Category
 
 1. Client sends a category removal request.
-2. Apply authentication and `category.delete` permission checks; reject Owner accounts.
+2. Apply authentication and `manage_categories` permission checks; reject Owner accounts.
 3. Verify the target category exists; return `404` otherwise.
 4. Reject removal if the category has active child categories.
 5. Acquire a shared pool client and begin a transaction.
@@ -954,7 +954,7 @@ Use the isolated test database defined by T-01. Tests must cover public read acc
 - T-02 defines the `categories` table structure.
 - T-03 provides and verifies category seeds and database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
-- T-13 provides authentication and authorization middleware and the `category.create`, `category.update`, `category.delete` permission checks.
+- T-13 provides authentication and authorization middleware and the `manage_categories` permission check (seeded by T-03).
 - The database migration defining `categories`, category seeds, and stable unique constraints has been applied.
 
 **Related future tasks:**

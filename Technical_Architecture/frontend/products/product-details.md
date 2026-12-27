@@ -6,7 +6,7 @@
 **Task Name:** Product Detail Page  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-06/T-07/T-27  
-**Reference:** `/frontend/products/product-details.md` (proposed)  
+**Reference:** `/Technical_Architecture/frontend/products/product-details.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

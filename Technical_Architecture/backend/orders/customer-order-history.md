@@ -6,7 +6,7 @@
 **Task Name:** Customer Order History  
 **Version:** 1.1  
 **Status:** Planning Specification — Proposed  
-**Reference:** `/backend/orders/customer-order-history.md`  
+**Reference:** `/Technical_Architecture/backend/orders/customer-order-history.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

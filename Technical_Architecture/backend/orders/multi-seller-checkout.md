@@ -6,7 +6,7 @@
 **Task Name:** Multi-Seller Checkout  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-24/T-28/T-39  
-**Reference:** `/backend/orders/multi-seller-checkout.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/orders/multi-seller-checkout.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -311,9 +311,9 @@ The service must:
 5. Resolve address (existing or create new).
 6. Acquire a shared pool client and begin a transaction.
 7. Reserve stock atomically for all cart items (T-28 reserve method).
-8. Create parent checkout record.
-9. Create seller child orders (one per seller).
-10. Create planned shipments.
+8. Create parent checkout record (`checkouts.checkout_status = 'pending_payment'`, `payment_deadline`).
+9. Create seller child orders and planned shipments (`T-42` — must run before `T-41` so `order_id` and `delivery_id` satisfy foreign keys).
+10. Persist immutable snapshots (`T-41` — inserts `order_items`, `delivery_items`, and `order_delivery_addresses`).
 11. Commit; otherwise roll back (releasing any reservations).
 12. Release the client in all paths.
 13. Return safe checkout information with reservation expiry.
@@ -384,9 +384,9 @@ Default 15 minutes (configurable via system settings, T-82). Reservation expiry 
 6. Resolve address (existing or new).
 7. Acquire a shared pool client and begin a transaction.
 8. Reserve stock atomically for all cart items (T-28).
-9. Create parent checkout record with `status = 'pending_payment'` and `reservation_expires_at`.
-10. Create seller child orders (one per seller).
-11. Create planned shipments.
+9. Create parent checkout record with `checkout_status = 'pending_payment'` and `payment_deadline` (exposed as `reservationExpiresAt` in JSON).
+10. Create seller child orders and planned shipments (`T-42` — inserts `orders` and `deliveries` first so FKs exist).
+11. Persist immutable snapshots (`T-41` — inserts `order_items`, `delivery_items`, and `order_delivery_addresses` using the `order_id` and `delivery_id` values created in step 10).
 12. Commit; otherwise roll back (releasing reservations).
 13. Return HTTP `201 Created` with checkout details.
 14. Release the database client.

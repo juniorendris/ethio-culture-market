@@ -6,7 +6,7 @@
 **Task Name:** Public Product Catalog  
 **Version:** 1.1
 **Status:** Revised Planning Specification — Ready for Implementation After T-06/T-07/T-26
-**Reference:** `/frontend/products/public-catalog.md` (proposed)  
+**Reference:** `/Technical_Architecture/frontend/products/public-catalog.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

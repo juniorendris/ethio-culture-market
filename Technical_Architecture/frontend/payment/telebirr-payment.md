@@ -6,7 +6,7 @@
 **Task Name:** Telebirr Payment Screen
 **Version:** 1.1
 **Status:** Planning Specification — Proposed
-**Reference:** `/frontend/payment/telebirr-payment.md`
+**Reference:** `/Technical_Architecture/frontend/payment/telebirr-payment.md`
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

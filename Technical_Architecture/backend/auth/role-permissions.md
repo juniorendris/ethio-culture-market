@@ -429,7 +429,7 @@ The product service must additionally verify that the requested product belongs 
 router.post(
   "/admin/products/:productId/approve",
   authenticate,
-  authorizePermission("product.approve"),
+  authorizePermission("approve_products"),
   productController.approveProduct
 );
 ```

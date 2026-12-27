@@ -170,32 +170,32 @@ _Provide approved public catalog discovery and complete seller-owned product man
 - **Task Name:** Category Management (`T-23`)
 
 - **Description:** Implement category create, update, ordering and lifecycle operations with permission checks and Owner read-only visibility.
-- **Reference:** `/backend/catalog/category-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/category-management.md` (existing)
 
 - **Task Name:** Seller Product Management (`T-24`)
 
 - **Description:** Implement seller-owned product and variant CRUD, images, price validation greater than zero and non-negative inventory updates.
-- **Reference:** `/backend/catalog/product-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/product-management.md` (existing)
 
 - **Task Name:** Product Approval Workflow (`T-25`)
 
 - **Description:** Implement pending, approved, rejected and removed product states with moderation history and audit records.
-- **Reference:** `/backend/catalog/product-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/product-moderation.md` (existing)
 
 - **Task Name:** Public Product Search (`T-26`)
 
 - **Description:** Implement public keyword search, category, price-range, stock-availability and pagination queries backed by indexed database fields.
-- **Reference:** `/backend/catalog/product-search.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/product-search.md` (existing)
 
 - **Task Name:** Product Detail API (`T-27`)
 
 - **Description:** Implement `GET /api/products/:id` for approved products including variants, media, seller attribution, stock, linked videos and verified ratings.
-- **Reference:** `/backend/catalog/product-details.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/product-details.md` (existing)
 
 - **Task Name:** Seller Inventory Management (`T-28`)
 
 - **Description:** Implement transactional stock updates, reservations, movements and stock ceilings with prevention of negative inventory.
-- **Reference:** `/backend/catalog/inventory-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/inventory-management.md` (existing)
 
 ### Frontend Tasks
 
@@ -207,17 +207,17 @@ _Provide approved public catalog discovery and complete seller-owned product man
 - **Task Name:** Public Product Catalog (`T-30`)
 
 - **Description:** Build `/products` with search, category and price filters, availability controls, sorting, pagination and loading, empty and error states.
-- **Reference:** `/frontend/products/public-catalog.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/products/public-catalog.md` (existing)
 
 - **Task Name:** Product Detail Page (`T-31`)
 
 - **Description:** Build `/products/:productId` with media, description, ETB pricing, stock, seller information, reviews, linked videos and authentication-aware cart actions.
-- **Reference:** `/frontend/products/product-details.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/products/product-details.md` (existing)
 
 - **Task Name:** Seller Product Management (`T-32`)
 
 - **Description:** Build `/seller/products` for create, edit, deactivate, image upload, variant, price and inventory management with backend validation feedback.
-- **Reference:** `/frontend/seller/product-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/product-management.md` (existing)
 
 ---
 
@@ -230,34 +230,34 @@ _Allow approved sellers to publish moderated short product videos and enable pub
 - **Task Name:** Secure Video Upload (`T-33`)
 
 - **Description:** Implement seller-owned vertical video upload, signed storage, MIME and size validation and product-link association.
-- **Reference:** `/backend/catalog/video-upload.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/video-upload.md` (existing)
 
 - **Task Name:** Video Processing Pipeline (`T-34`)
 
 - **Description:** Implement transcoding or provider-adapter processing, processing status, failure handling and playback-safe approved delivery.
-- **Reference:** `/backend/catalog/video-processing.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/video-processing.md` (existing)
 
 - **Task Name:** Video Moderation (`T-35`)
 
 - **Description:** Implement pending, approved, rejected and removed video states with immutable moderation history and staff audit records.
-- **Reference:** `/backend/catalog/video-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/video-moderation.md` (existing)
 
 - **Task Name:** Public Video Feed API (`T-36`)
 
 - **Description:** Implement a paginated approved-video feed with chronological, category or popularity discovery and direct tagged-product navigation.
-- **Reference:** `/backend/catalog/video-feed.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/catalog/video-feed.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Public Short-Video Feed (`T-37`)
 
 - **Description:** Build `/videos` as a responsive swipeable vertical feed with playback, product links, loading states and moderated-content exclusion.
-- **Reference:** `/frontend/products/video-feed.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/products/video-feed.md` (existing)
 
 - **Task Name:** Seller Video Management (`T-38`)
 
 - **Description:** Build `/seller/videos` to upload, preview, link and monitor seller-owned product videos and moderation status.
-- **Reference:** `/frontend/seller/video-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/video-management.md` (existing)
 
 ---
 
@@ -270,34 +270,34 @@ _Implement a secure multi-seller cart and atomic transaction checkout._
 - **Task Name:** Shopping Cart (`T-39`)
 
 - **Description:** Implement authenticated Customer cart add, quantity update, remove, subtotal and live-stock operations across multiple sellers.
-- **Reference:** `/backend/cart/shopping-cart.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/cart/shopping-cart.md` (existing)
 
 - **Task Name:** Multi-Seller Checkout (`T-40`)
 
 - **Description:** Implement `POST /api/checkouts` with address selection, full cart re-validation and atomic stock reservation for all sellers.
-- **Reference:** `/backend/orders/multi-seller-checkout.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/orders/multi-seller-checkout.md` (existing)
 
 - **Task Name:** Checkout Snapshot Persistence (`T-41`)
 
 - **Description:** Store immutable purchase-time product, variant, agreed discounted merchandise amount, delivery-fee rule/version and calculated shipment fee, commission rate/version and amount, currency, and parent-checkout snapshots. Lock planned shipment contents and fees before payment.
-- **Reference:** `/backend/orders/checkout-snapshots.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/orders/checkout-snapshots.md` (existing)
 
 - **Task Name:** Seller Child-Order Creation (`T-42`)
 
 - **Description:** Atomically create one seller-specific order per seller under the parent customer checkout, with one or more planned shipments per order; reject the complete checkout if any stock check fails.
-- **Reference:** `/backend/orders/seller-child-orders.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/orders/seller-child-orders.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Shopping Cart Page (`T-43`)
 
 - **Description:** Build `/cart` with seller grouping, quantity controls, removals, subtotals, stock errors and authentication-aware navigation.
-- **Reference:** `/frontend/cart/shopping-cart.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/cart/shopping-cart.md` (existing)
 
 - **Task Name:** Checkout Process (`T-44`)
 
 - **Description:** Build `/checkout` for address selection or creation, cart review, fulfillment selection, confirmation and atomic-failure feedback.
-- **Reference:** `/frontend/checkout/checkout-process.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/checkout/checkout-process.md` (existing)
 
 ---
 
@@ -310,24 +310,24 @@ _Integrate verified Telebirr payment collection without allowing spoofed or repe
 - **Task Name:** Telebirr Adapter (`T-45`)
 
 - **Description:** Configure the Telebirr merchant adapter, payment initiation, provider callbacks and server-side payment-query verification. Store each raw callback before processing, run scheduled reconciliation of unsettled payments, and implement late-payment re-reservation/full-refund behavior. Preserve overpayments separately; support customer-requested, Admin-reviewed excess refunds without changing original order/payment amounts.
-- **Reference:** `/backend/payments/telebirr-integration.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/payments/telebirr-integration.md` (existing)
 
 - **Task Name:** Payment Idempotency (`T-46`)
 
 - **Description:** Implement idempotency keys and duplicate callback or repeated-request protection for all payment state changes, and idempotent ledger postings keyed by business event.
-- **Reference:** `/backend/payments/payment-idempotency.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/payments/payment-idempotency.md` (existing)
 
 - **Task Name:** Payment State Management (`T-47`)
 
 - **Description:** Implement `initiated`, `pending`, `successful`, `failed`, `expired`, `partially_refunded` and `refunded` payment states; `successful` means provider-verified paid. Keep checkout receipts separate from seller payout eligibility.
-- **Reference:** `/backend/payments/payment-state-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/payments/payment-state-management.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Telebirr Payment Screen (`T-48`)
 
 - **Description:** Build `/checkout/payment` to initiate payment, display provider status, prevent duplicate submission and show verified success or failure outcomes.
-- **Reference:** `/frontend/payment/telebirr-payment.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/payment/telebirr-payment.md` (existing)
 
 ---
 
@@ -340,17 +340,17 @@ _Provide role-scoped order lifecycle management and delivery tracking with confi
 - **Task Name:** Customer Order History (`T-49`)
 
 - **Description:** Implement authenticated Customer order history, immutable line-item details and seller-child-order visibility beneath the parent checkout.
-- **Reference:** `/backend/orders/customer-order-history.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/orders/customer-order-history.md` (existing)
 
 - **Task Name:** Seller Order Fulfillment (`T-50`)
 
 - **Description:** Implement owner-scoped seller order access and approved fulfillment state transitions without cross-seller access.
-- **Reference:** `/backend/orders/seller-order-fulfillment.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/orders/seller-order-fulfillment.md` (existing)
 
 - **Task Name:** Order State Machine (`T-51`)
 
 - **Description:** Enforce valid order, payment and delivery transitions and reject invalid or unauthorized role changes.
-- **Reference:** `/backend/orders/order-state-machine.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/orders/order-state-machine.md` (existing)
 
 - **Task Name:** Delivery Management (`T-52`)
 

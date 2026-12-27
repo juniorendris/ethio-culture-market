@@ -3,10 +3,10 @@
 **Project:** Ethiopian Cultural Marketplace  
 **Milestone:** 4 — Product Catalog and Category Management  
 **Task ID:** T-32  
-**Task Name:** Seller Product Management (Frontend)  
+**Task Name:** Seller Product Management  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-06/T-07/T-24  
-**Reference:** `/frontend/seller/product-management.md` (proposed)  
+**Reference:** `/Technical_Architecture/frontend/seller/product-management.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -173,7 +173,7 @@ Compose the page in `SellerProductManagementPage.jsx`. Handle loading, empty (no
 ## 8. Completion and Approval
 
 **Task ID:** T-32  
-**Task Name:** Seller Product Management (Frontend)  
+**Task Name:** Seller Product Management  
 **Milestone:** 4 — Product Catalog and Category Management  
 **Version:** 1.0  
 

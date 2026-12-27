@@ -6,7 +6,7 @@
 **Task Name:** Public Video Feed API  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-33/T-34/T-35  
-**Reference:** `/backend/catalog/video-feed.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/video-feed.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

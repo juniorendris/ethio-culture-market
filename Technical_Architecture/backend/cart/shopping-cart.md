@@ -6,7 +6,7 @@
 **Task Name:** Shopping Cart  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-24/T-28  
-**Reference:** `/backend/cart/shopping-cart.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/cart/shopping-cart.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -403,7 +403,7 @@ Responsibilities:
 
 - Find or create a cart for a customer.
 - Find cart items by cart ID.
-- Insert a cart item (or increment quantity if variant already exists).
+- Insert a cart item (or increment quantity if variant already exists). *(Validate `productId` from the request against `product_variants.product_id`; do **not** insert `product_id` into `cart_items`, as that column does not exist in the ERD.)*
 - Update cart item quantity.
 - Remove a cart item.
 - Clear all cart items.

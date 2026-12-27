@@ -6,7 +6,7 @@
 **Task Name:** Seller Inventory Management  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-24/T-25/T-26/T-27  
-**Reference:** `/backend/catalog/inventory-management.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/inventory-management.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -131,7 +131,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `inventory.update` |
+| Permission | `manage_inventory` |
 
 **Path parameters:**
 
@@ -442,7 +442,7 @@ GET    /api/seller/inventory/:variantId/movements → getMovements
 Connect each route to:
 
 1. Authentication middleware.
-2. Authorization middleware (`authorizeRoles("seller")`, `authorizePermission("inventory.update")`).
+2. Authorization middleware (`authorizeRoles("seller")`, `authorizePermission("manage_inventory")`).
 3. Validation middleware.
 4. Controller.
 
@@ -688,7 +688,7 @@ Use the isolated test database defined by T-01. Tests must cover seller isolatio
 - T-02 defines the `product_variants` and `stock_movements` table structures.
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
-- T-13 provides authentication and authorization middleware and the `inventory.update` permission check.
+- T-13 provides authentication and authorization middleware and the `manage_inventory` permission check (seeded by T-03).
 - T-24 provides product and variant management endpoints.
 - The database migration defining variants, stock fields, and inventory movements has been applied.
 

@@ -6,7 +6,7 @@
 **Task Name:** Checkout Process  
 **Version:** 1.0  
 **Status:** Finalized Planning Specification — Ready for Implementation After T-06/T-07/T-16/T-40/T-43  
-**Reference:** `/frontend/checkout/checkout-process.md` (proposed)  
+**Reference:** `/Technical_Architecture/frontend/checkout/checkout-process.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

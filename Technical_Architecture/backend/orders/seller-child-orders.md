@@ -6,7 +6,7 @@
 **Task Name:** Seller Child-Order Creation  
 **Version:** 1.0  
 **Status:** Planning Specification — Proposed  
-**Reference:** `/backend/orders/seller-child-orders.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/orders/seller-child-orders.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -16,7 +16,7 @@
 
 Atomically create one seller-specific order per seller under the parent customer checkout, with one or more planned shipments per order. Reject the complete checkout if any stock check fails.
 
-This task consumes the outputs of T-40 (checkout, orders, planned shipments) and T-41 (immutable snapshots) within the same transaction.
+This task runs inside the T-40 checkout transaction **before** T-41 inserts `order_items` and `delivery_items`, so that `orders.order_id` and `deliveries.delivery_id` exist to satisfy foreign-key constraints.
 
 ---
 
@@ -85,9 +85,8 @@ Implement `sellerChildOrder.service.js`:
    - Set `delivery_fee_type`, `delivery_fee`, `delivery_fee_rule_version_id` from T-41 snapshot.
    - Set `delivery_model = 'seller_managed'` (default).
    - Set `delivery_status = 'preparing'` (ERD-aligned; `planned` is not in the ERD `delivery_status` enum — see schema gap note below).
-4. Link order items (created by T-41) to the child order.
-5. Link shipment items (created by T-41) to the planned shipment.
-6. All operations within the T-40 transaction; rollback on any failure.
+4. Return the created `order_id` and `delivery_id` values to T-40 so T-41 can insert `order_items`, `delivery_items`, and `order_delivery_addresses` referencing those IDs.
+5. All operations execute within the T-40 transaction; rollback on any failure.
 
 ### Step 2: Child-Order Model
 
@@ -139,12 +138,12 @@ Use the existing database design defined in T-02. **All table and column definit
 
 ## 5. Implementation Logic
 
-1. T-40 calls the child-order service during checkout.
+1. T-40 calls the child-order service during checkout (before T-41).
 2. For each seller, create one child order.
-3. For each child order, create one or more planned shipments.
-4. Link T-41 snapshot rows to child orders and shipments.
+3. For each child order, create one or more planned shipments (`delivery_status = 'preparing'`).
+4. Return created `order_id` and `delivery_id` values so T-41 inserts `order_items`, `delivery_items`, and `order_delivery_addresses`.
 5. All inserts occur within the T-40 transaction.
-6. On success, child orders and shipments are persisted. On failure, roll back (T-40 handles rollback).
+6. On success, child orders, shipments, and T-41 snapshots commit together. On failure, roll back (T-40 handles rollback).
 
 **Error handling:**
 

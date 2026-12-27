@@ -6,7 +6,7 @@
 **Task Name:** Telebirr Adapter
 **Version:** 1.0
 **Status:** Planning Specification — Proposed
-**Reference:** `/backend/payments/telebirr-integration.md`
+**Reference:** `/Technical_Architecture/backend/payments/telebirr-integration.md`
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -271,11 +271,11 @@ The request must:
 ### 4.1 Initiation
 
 1. Revalidate the checkout and reservation.
-2. Insert or obtain the payment attempt and idempotency key.
+2. Insert or obtain the payment attempt with `payment_status = 'initiated'` and the idempotency key.
 3. Generate a unique merchant reference.
 4. Call the Telebirr initiation endpoint.
-5. Store sanitized initiation/response data.
-6. Return the provider launch payload and `pending` or `initiated` status.
+5. Store sanitized initiation/response data and transition to `pending` via T-47 once Telebirr acknowledges receipt.
+6. Return the provider launch payload and `pending` (or `initiated` if acknowledgment is still in flight) status.
 
 No stock is released or settled during initiation.
 

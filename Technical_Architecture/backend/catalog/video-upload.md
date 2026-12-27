@@ -6,7 +6,7 @@
 **Task Name:** Secure Video Upload  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-24  
-**Reference:** `/backend/catalog/video-upload.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/video-upload.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -62,7 +62,7 @@ Upload completion triggers the processing pipeline (T-34) for transcoding and pl
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `video.upload` |
+| Permission | `manage_product_videos` |
 
 **Request body:**
 
@@ -143,7 +143,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `video.upload` |
+| Permission | `manage_product_videos` |
 
 **Path parameters:**
 
@@ -348,7 +348,7 @@ POST   /api/seller/videos/:videoId/complete → completeUpload
 GET    /api/seller/videos                  → listSellerVideos
 ```
 
-Connect each route to authentication and authorization middleware (T-13, `video.upload` permission).
+Connect each route to authentication and authorization middleware (T-13, `manage_product_videos` permission).
 
 ### Step 6: Database Requirements
 
@@ -594,7 +594,7 @@ Use the isolated test database defined by T-01. Tests must cover upload validati
 - T-02 defines the `product_videos` table structure.
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
-- T-13 provides authentication and authorization middleware and the `video.upload` permission check.
+- T-13 provides authentication and authorization middleware and the `manage_product_videos` permission check.
 - T-24 provides product management; videos link to products.
 - T-91 provides secure file storage configuration.
 - The database migration defining `product_videos` has been applied.

@@ -6,7 +6,7 @@
 **Task Name:** Video Moderation  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-33/T-34  
-**Reference:** `/backend/catalog/video-moderation.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/video-moderation.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -40,7 +40,7 @@ Every approve/reject/hide action creates an immutable record. History is append-
 
 ### Permissions
 
-Admins/Super Admins with `video.moderate` permission review videos. Owner has read-only visibility.
+Admins/Super Admins with `moderate_product_videos` permission review videos. Owner has read-only visibility.
 
 ---
 
@@ -60,7 +60,7 @@ Admins/Super Admins with `video.moderate` permission review videos. Owner has re
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin`, `owner` |
-| Permission | `video.moderate` |
+| Permission | `moderate_product_videos` |
 
 **Query parameters:**
 
@@ -126,7 +126,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin` |
-| Permission | `video.moderate` |
+| Permission | `moderate_product_videos` |
 
 **Path parameters:**
 
@@ -193,7 +193,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin` |
-| Permission | `video.moderate` |
+| Permission | `moderate_product_videos` |
 
 **Path parameters:**
 
@@ -260,7 +260,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin` |
-| Permission | `video.moderate` |
+| Permission | `moderate_product_videos` |
 
 **Path parameters:**
 
@@ -313,7 +313,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `admin`, `super_admin`, `owner` |
-| Permission | `video.moderate` |
+| Permission | `moderate_product_videos` |
 
 **Path parameters:**
 
@@ -436,7 +436,7 @@ Implement service in `videoModeration.service.js`.
 
 The service must:
 
-1. Verify the authenticated user's role and `video.moderate` permission (T-13).
+1. Verify the authenticated user's role and `moderate_product_videos` permission (T-13).
 2. Verify the target video exists.
 3. Verify the video is in the correct state for the requested transition.
    - Approve: `pending` → `approved`.
@@ -473,7 +473,7 @@ POST   /api/admin/videos/:videoId/hide        → hideVideo
 GET    /api/admin/videos/:videoId/history     → getVideoHistory
 ```
 
-Connect each route to authentication and authorization middleware (T-13, `video.moderate` permission).
+Connect each route to authentication and authorization middleware (T-13, `moderate_product_videos` permission).
 
 ### Step 6: Database Requirements
 
@@ -492,7 +492,7 @@ The `product_videos` table stores `moderation_status` and moderation history. En
 ### Approve Video
 
 1. Client sends an approve request.
-2. Apply authentication and `video.moderate` permission checks.
+2. Apply authentication and `moderate_product_videos` permission checks.
 3. Verify the video exists.
 4. Verify the video is in `pending` state.
 5. Acquire a shared pool client and begin a transaction.
@@ -505,7 +505,7 @@ The `product_videos` table stores `moderation_status` and moderation history. En
 ### Reject Video
 
 1. Client sends a reject request.
-2. Apply authentication and `video.moderate` permission checks.
+2. Apply authentication and `moderate_product_videos` permission checks.
 3. Verify the video exists.
 4. Verify the video is in `pending` state.
 5. Validate review notes are provided.
@@ -519,7 +519,7 @@ The `product_videos` table stores `moderation_status` and moderation history. En
 ### Hide Video
 
 1. Client sends a hide request.
-2. Apply authentication and `video.moderate` permission checks.
+2. Apply authentication and `moderate_product_videos` permission checks.
 3. Verify the video exists.
 4. Verify the video is in `approved` state.
 5. Acquire a shared pool client and begin a transaction.
@@ -711,7 +711,7 @@ Use the isolated test database defined by T-01. Tests must cover state transitio
 - T-02 defines the `product_videos` table structure.
 - T-03 provides and verifies database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
-- T-13 provides authentication and authorization middleware and the `video.moderate` permission check.
+- T-13 provides authentication and authorization middleware and the `moderate_product_videos` permission check.
 - T-33 provides secure video upload.
 - T-34 provides video processing pipeline.
 - The database migration defining `product_videos` has been applied.

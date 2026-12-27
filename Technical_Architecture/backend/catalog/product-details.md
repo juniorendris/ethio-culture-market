@@ -6,7 +6,7 @@
 **Task Name:** Product Detail API  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-24/T-25/T-26  
-**Reference:** `/backend/catalog/product-details.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/product-details.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

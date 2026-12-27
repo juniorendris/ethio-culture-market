@@ -6,7 +6,7 @@
 **Task Name:** Seller Product Management  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-01/T-02/T-03/T-04/T-13/T-23  
-**Reference:** `/backend/catalog/product-management.md` (proposed)  
+**Reference:** `/Technical_Architecture/backend/catalog/product-management.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
@@ -224,7 +224,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `product.create` |
+| Permission | `manage_products` |
 
 **Request body:**
 
@@ -384,7 +384,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `product.update` |
+| Permission | `manage_products` |
 
 **Path parameters:**
 
@@ -471,7 +471,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `product.delete` |
+| Permission | `manage_products` |
 
 **Path parameters:**
 
@@ -529,7 +529,7 @@ Example:
 | Content-Type | application/json |
 | Authentication | Required |
 | Role | `seller` |
-| Permission | `inventory.update` |
+| Permission | `manage_inventory` |
 
 **Path parameters:**
 
@@ -777,10 +777,10 @@ Final endpoints:
 
 - `GET /api/seller/products` — authenticated seller.
 - `GET /api/seller/products/:productId` — authenticated seller, ownership checked.
-- `POST /api/seller/products` — authenticated seller, `product.create` permission.
-- `PUT /api/seller/products/:productId` — authenticated seller, `product.update` permission, ownership checked.
-- `DELETE /api/seller/products/:productId` — authenticated seller, `product.delete` permission, ownership checked.
-- `PATCH /api/seller/products/:productId/stock` — authenticated seller, `inventory.update` permission, ownership checked.
+- `POST /api/seller/products` — authenticated seller, `manage_products` permission.
+- `PATCH /api/seller/products/:productId` — authenticated seller, `manage_products` permission, ownership checked.
+- `DELETE /api/seller/products/:productId` — authenticated seller, `manage_products` permission, ownership checked.
+- `PATCH /api/seller/products/:productId/stock` — authenticated seller, `manage_inventory` permission, ownership checked (must delegate to T-28's inventory service so `stock_movements` and atomic stock checks stay consistent).
 
 All write routes reject non-seller roles and cross-seller access with `403 Forbidden`.
 
@@ -876,7 +876,7 @@ The product management process follows these steps:
 
 1. Client sends a product creation request.
 2. Apply authentication and seller role checks; reject non-sellers.
-3. Apply `product.create` permission check.
+3. Apply `manage_products` permission check.
 4. Validate name, slug, description, base price, category ID, variants, and images; reject invalid input before database access.
 5. Verify category exists and is active.
 6. Verify seller is approved if setting `status` to `active`.
@@ -891,7 +891,7 @@ The product management process follows these steps:
 
 1. Client sends a product update request.
 2. Apply authentication and seller role checks; reject non-sellers.
-3. Apply `product.update` permission check.
+3. Apply `manage_products` permission check.
 4. Verify the target product exists and belongs to the authenticated seller; return `404` or `403` otherwise.
 5. Validate provided fields.
 6. Verify updated slug remains unique among the seller's active products, excluding the target.
@@ -907,7 +907,7 @@ The product management process follows these steps:
 
 1. Client sends a product removal request.
 2. Apply authentication and seller role checks; reject non-sellers.
-3. Apply `product.delete` permission check.
+3. Apply `manage_products` permission check.
 4. Verify the target product exists and belongs to the authenticated seller; return `404` or `403` otherwise.
 5. Acquire a shared pool client and begin a transaction.
 6. Set the product `status` to `removed`.
@@ -919,7 +919,7 @@ The product management process follows these steps:
 
 1. Client sends a stock adjustment request.
 2. Apply authentication and seller role checks; reject non-sellers.
-3. Apply `inventory.update` permission check.
+3. Apply `manage_inventory` permission check.
 4. Verify the target product exists and belongs to the authenticated seller.
 5. Verify variant belongs to the product when `variantId` is provided.
 6. Validate resulting stock is non-negative.
@@ -1141,7 +1141,7 @@ Use the isolated test database defined by T-01. Tests must cover seller isolatio
 - T-02 defines the `products`, `product_variants`, and `product_images` table structures.
 - T-03 provides and verifies product seeds and database integrity rules.
 - T-04 provides validation, JSON error, status, logging, and not-found infrastructure.
-- T-13 provides authentication and authorization middleware and the `product.create`, `product.update`, `product.delete`, `inventory.update` permission checks.
+- T-13 provides authentication and authorization middleware and the `manage_products` and `manage_inventory` permission checks (seeded by T-03).
 - T-23 provides category existence checks; products reference categories created in T-23.
 - The database migration defining products, variants, images, and stable unique constraints has been applied.
 

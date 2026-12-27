@@ -6,7 +6,7 @@
 **Task Name:** Payment State Management
 **Version:** 1.1
 **Status:** Planning Specification — Proposed
-**Reference:** `/backend/payments/payment-state-management.md`
+**Reference:** `/Technical_Architecture/backend/payments/payment-state-management.md`
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 

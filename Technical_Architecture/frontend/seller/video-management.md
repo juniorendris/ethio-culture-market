@@ -6,7 +6,7 @@
 **Task Name:** Seller Video Management  
 **Version:** 1.0  
 **Status:** Planning Specification — Ready for Implementation After T-06/T-07/T-33/T-34/T-35  
-**Reference:** `/frontend/seller/video-management.md` (proposed)  
+**Reference:** `/Technical_Architecture/frontend/seller/video-management.md`  
 **Requirements baseline:** Proposed SRS Version 1.4, pending final Owner approval  
 **Complementary scope:** Project Scope Version 1.1, pending final Owner approval
 
