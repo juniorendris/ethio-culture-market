@@ -395,7 +395,7 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Escrow Ledger (`T-58`)
 
 - **Description:** Hold paid checkout funds in platform escrow and maintain immutable seller-specific allocation and transaction records.
-- **Reference:** `/backend/escrow/escrow-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/escrow/escrow-management.md` (existing)
 
 - **Task Name:** Customer Appeal Submission (`T-59`)
 
