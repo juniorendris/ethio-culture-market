@@ -495,7 +495,7 @@ _Restrict ratings to eligible purchasers and provide moderated public review dat
 - **Task Name:** Review Moderation (`T-74`)
 
 - **Description:** Implement review status and moderation history for authorized Admin and Super Admin users with read-only Owner access.
-- **Reference:** `/backend/reviews/review-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/reviews/review-moderation.md` (existing)
 
 ### Frontend Tasks
 
