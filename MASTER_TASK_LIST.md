@@ -490,7 +490,7 @@ _Restrict ratings to eligible purchasers and provide moderated public review dat
 - **Task Name:** Verified Review Submission (`T-73`)
 
 - **Description:** Restrict review creation to verified purchasers of eligible items and prevent duplicate or unauthorized reviews.
-- **Reference:** `/backend/reviews/reviews-ratings.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/reviews/reviews-ratings.md` (existing)
 
 - **Task Name:** Review Moderation (`T-74`)
 
