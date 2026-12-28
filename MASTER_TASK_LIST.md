@@ -465,14 +465,14 @@ _Provide persistent moderated communication and timely operational notifications
 - **Task Name:** Notification Service (`T-70`)
 
 - **Description:** Implement in-platform, email and SMS notification adapters, delivery status, retries and Super Admin lifecycle notifications.
-- **Reference:** `/backend/notifications/notification-services.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/notifications/notification-services.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Moderated Chat Interface (`T-71`)
 
 - **Description:** Build `/messages` for thread lists, conversation history, composer controls and immediate policy-warning feedback.
-- **Reference:** `/frontend/chat/moderated-chat.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/chat/moderated-chat.md` (existing)
 
 - **Task Name:** Chat Violation Queue (`T-72`)
 
