@@ -410,7 +410,7 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Payout Eligibility Worker (`T-61`)
 
 - **Description:** Mark seller payouts eligible only after applicable customer-confirmed shipment delivery and appeal windows expire, with no open appeal or a favorable resolution. Split-shipment aggregation remains subject to Owner confirmation. Post releases as balanced ledger journals, prevent duplicate payout, and run nightly reconciliation.
-- **Reference:** `/backend/escrow/payout-release.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/escrow/payout-release.md` (existing)
 
 - **Task Name:** Payout and Refund Ledger (`T-62`)
 
