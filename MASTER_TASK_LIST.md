@@ -455,7 +455,7 @@ _Provide persistent moderated communication and timely operational notifications
 - **Task Name:** Chat Policy Enforcement (`T-68`)
 
 - **Description:** Detect and block phone numbers, email addresses, external handles, links and disallowed media with warnings and violation records.
-- **Reference:** `/backend/chat/chat-policy-enforcement.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/chat/chat-policy-enforcement.md` (existing)
 
 - **Task Name:** Chat Violation Alerts (`T-69`)
 
