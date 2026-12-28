@@ -477,7 +477,7 @@ _Provide persistent moderated communication and timely operational notifications
 - **Task Name:** Chat Violation Queue (`T-72`)
 
 - **Description:** Build `/admin/chat-violations` for permission-gated review of chat alerts and audit-logged account actions.
-- **Reference:** `/frontend/admin/chat-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/admin/chat-moderation.md` (existing)
 
 ---
 
