@@ -520,7 +520,7 @@ _Separate operational administration from highest-level governance and enforce t
 - **Task Name:** Owner Governance (`T-77`)
 
 - **Description:** Implement exactly-one-active-Owner invariants, protected succession, formal recovery and emergency governance controls.
-- **Reference:** `/backend/governance/owner-governance.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/governance/owner-governance.md` (existing)
 
 - **Task Name:** Super Admin Management (`T-78`)
 
