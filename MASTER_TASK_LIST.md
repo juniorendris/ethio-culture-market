@@ -502,7 +502,7 @@ _Restrict ratings to eligible purchasers and provide moderated public review dat
 - **Task Name:** Review Submission (`T-75`)
 
 - **Description:** Build `/account/orders/:orderId/review` for eligible purchase-verified ratings and text feedback.
-- **Reference:** `/frontend/reviews/review-submission.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/reviews/review-submission.md` (existing)
 
 - **Task Name:** Review Moderation Interface (`T-76`)
 
