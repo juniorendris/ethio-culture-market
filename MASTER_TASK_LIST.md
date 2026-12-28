@@ -432,12 +432,12 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Seller Payout Dashboard (`T-65`)
 
 - **Description:** Build `/seller/payouts` to display pending, held, eligible and released payout amounts and appeal-related holds.
-- **Reference:** `/frontend/seller/payout-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/payout-dashboard.md` (existing)
 
 - **Task Name:** Appeal Resolution Interface (`T-66`)
 
 - **Description:** Build `/admin/appeals` for authorized evidence review and refund, partial refund or release-to-seller decisions.
-- **Reference:** `/frontend/admin/appeal-resolution.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/admin/appeal-resolution.md` (existing)
 
 ---
 
@@ -450,7 +450,7 @@ _Provide persistent moderated communication and timely operational notifications
 - **Task Name:** Moderated Chat Storage (`T-67`)
 
 - **Description:** Implement customer-seller conversation threads, participants and messages linked to product or order context with tenant checks.
-- **Reference:** `/backend/chat/moderated-chat.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/chat/moderated-chat.md` (existing)
 
 - **Task Name:** Chat Policy Enforcement (`T-68`)
 
