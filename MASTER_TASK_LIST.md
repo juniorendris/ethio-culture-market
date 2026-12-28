@@ -427,7 +427,7 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Customer Appeal Page (`T-64`)
 
 - **Description:** Build `/account/orders/:orderId/appeal` for deadline feedback, reason selection, evidence upload and appeal status.
-- **Reference:** `/frontend/orders/customer-appeals.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/orders/customer-appeals.md` (existing)
 
 - **Task Name:** Seller Payout Dashboard (`T-65`)
 
