@@ -415,12 +415,12 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Payout and Refund Ledger (`T-62`)
 
 - **Description:** Implement Owner-configured manual payout processing (Admin review, transfer, reference and verification) and automatic payout only when a reliable provider supports eligibility checks, duplicate prevention and reconciliation. Record the mode on each payout. Implement payout holds/releases and item, shipment-fee, cancellation and overpayment refunds, including proportional commission reversal capped at the original item commission. Keep immutable double-entry records grouped by `journal_reference`; shipment fees are refunded only when no item in the shipment has been delivered.
-- **Reference:** `/backend/escrow/payout-and-refund-ledger.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/escrow/payout-and-refund-ledger.md` (existing)
 
 - **Task Name:** Finance Reporting (`T-63`)
 
 - **Description:** Provide reconciled escrow, refund and payout reports with Owner read-only and Super Admin-authorized visibility.
-- **Reference:** `/backend/finance/finance-reporting.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/finance/finance-reporting.md` (existing)
 
 ### Frontend Tasks
 
