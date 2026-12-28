@@ -460,7 +460,7 @@ _Provide persistent moderated communication and timely operational notifications
 - **Task Name:** Chat Violation Alerts (`T-69`)
 
 - **Description:** Notify authorized Admins and Super Admins of policy violations and support audited alert resolution.
-- **Reference:** `/backend/chat/chat-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/chat/chat-moderation.md` (existing)
 
 - **Task Name:** Notification Service (`T-70`)
 
