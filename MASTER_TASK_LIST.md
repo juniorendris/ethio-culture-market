@@ -507,7 +507,7 @@ _Restrict ratings to eligible purchasers and provide moderated public review dat
 - **Task Name:** Review Moderation Interface (`T-76`)
 
 - **Description:** Build `/admin/reviews` to approve, reject or remove customer reviews according to assigned permissions.
-- **Reference:** `/frontend/admin/review-moderation.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/admin/review-moderation.md` (existing)
 
 ---
 
