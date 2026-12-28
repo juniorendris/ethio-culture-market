@@ -405,7 +405,7 @@ _Protect collected funds through escrow, disputes and verified delayed payout re
 - **Task Name:** Appeal Resolution (`T-60`)
 
 - **Description:** Implement appeal status `resolved` with resolution types `refund`, `partial_refund` or `release_to_seller`, plus evidence, shipment/item targets, audit history and ledger effects.
-- **Reference:** `/backend/escrow/appeal-resolution.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/escrow/appeal-resolution.md` (existing)
 
 - **Task Name:** Payout Eligibility Worker (`T-61`)
 
