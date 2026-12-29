@@ -9,9 +9,9 @@
     "start:worker": "node src/worker.js",
     "dev:api": "node --watch src/server.js",
     "dev:worker": "node --watch src/worker.js",
-    "migrate:up": "node-pg-migrate up",
-    "migrate:down": "node-pg-migrate down",
-    "migrate:create": "node-pg-migrate create",
+    "migrate:up": "node-pg-migrate up -f migrate.config.js",
+    "migrate:down": "node-pg-migrate down -f migrate.config.js",
+    "migrate:create": "node-pg-migrate create -m migrations",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
