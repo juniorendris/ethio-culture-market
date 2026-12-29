@@ -530,49 +530,49 @@ _Separate operational administration from highest-level governance and enforce t
 - **Task Name:** Admin Account Management (`T-79`)
 
 - **Description:** Allow authorized Super Admin users to create, update and suspend Admin accounts.
-- **Reference:** `/backend/admin/admin-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/admin/admin-management.md` (existing)
 
 - **Task Name:** Granular Permission Assignment (`T-80`)
 
 - **Description:** Assign, modify and revoke Admin permissions and enforce permission changes on every protected API operation.
-- **Reference:** `/backend/admin/permission-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/admin/permission-management.md` (existing)
 
 - **Task Name:** Governance Dashboards (`T-81`)
 
 - **Description:** Provide Admin, Super Admin and Owner dashboard data under permission-gated, read-only or emergency governance scopes.
-- **Reference:** `/backend/governance/governance-dashboards.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/governance/governance-dashboards.md` (existing)
 
 - **Task Name:** System Settings (`T-82`)
 
 - **Description:** Implement versioned Owner-configured settings, append-only effective-dated history, actor/time audit records, per-setting role-edit delegations enforced by the backend, and secret exclusion. Snapshot applicable setting versions on orders, shipments and payouts.
-- **Reference:** `/backend/governance/system-settings.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/governance/system-settings.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Admin Dashboard (`T-83`)
 
 - **Description:** Build `/admin/dashboard` for permission-gated users, sellers, catalog, orders, appeals and chat moderation.
-- **Reference:** `/frontend/admin/admin-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/admin/admin-dashboard.md` (existing)
 
 - **Task Name:** Super Admin Dashboard (`T-84`)
 
 - **Description:** Build `/super-admin/dashboard` for Admin and permission management, oversight, audit viewing and delegated settings.
-- **Reference:** `/frontend/super-admin/super-admin-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/super-admin/super-admin-dashboard.md` (existing)
 
 - **Task Name:** Owner Dashboard (`T-85`)
 
 - **Description:** Build `/owner/dashboard` for KPIs, finance, payout, Super Admin, succession and read-only operational views.
-- **Reference:** `/frontend/platform-owner/owner-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/platform-owner/owner-dashboard.md` (existing)
 
 - **Task Name:** Admin and Super Admin Account Interfaces (`T-86`)
 
 - **Description:** Build `/super-admin/admins` and `/owner/super-admins` for authorized account lifecycle and permission actions.
-- **Reference:** `/frontend/governance/account-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/governance/account-management.md` (existing)
 
 - **Task Name:** Owner Recovery and Succession Interface (`T-87`)
 
 - **Description:** Build protected `/owner/recovery` and `/owner/succession` interfaces for verified formal handover and recovery.
-- **Reference:** `/frontend/platform-owner/owner-recovery.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/platform-owner/owner-recovery.md` (existing)
 
 ---
 
@@ -585,44 +585,44 @@ _Harden application security, record privileged activity and implement privacy a
 - **Task Name:** Application Security Hardening (`T-88`)
 
 - **Description:** Implement password and secret security, rate limiting, input validation, secure headers, session protection and privileged re-authentication.
-- **Reference:** `/infrastructure/security/application-security.md` (proposed)
+- **Reference:** `/Technical_Architecture/infrastructure/security/application-security.md` (existing)
 
 - **Task Name:** Append-Only Audit Logging (`T-89`)
 
 - **Description:** Capture actor, target, action and timestamp for role, permission, approval, appeal, payout, override and succession changes.
-- **Reference:** `/backend/governance/audit-logging.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/governance/audit-logging.md` (existing)
 
 - **Task Name:** Personal Data Protection (`T-90`)
 
 - **Description:** Implement privacy controls, authorized data access and correction, deletion requests and compliant storage arrangements.
-- **Reference:** `/infrastructure/compliance/data-protection.md` (proposed)
+- **Reference:** `/Technical_Architecture/infrastructure/compliance/data-protection.md` (existing)
 
 - **Task Name:** Secure File Storage (`T-91`)
 
 - **Description:** Configure private and public image, document and video storage with access controls, backups and signed delivery.
-- **Reference:** `/infrastructure/storage/file-storage.md` (proposed)
+- **Reference:** `/Technical_Architecture/infrastructure/storage/file-storage.md` (existing)
 
 - **Task Name:** Privileged Monitoring (`T-92`)
 
 - **Description:** Monitor security events, application errors and critical privileged operations while protecting audit records.
-- **Reference:** `/infrastructure/monitoring/monitoring.md` (proposed)
+- **Reference:** `/Technical_Architecture/infrastructure/monitoring/monitoring.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Audit Log Viewer (`T-93`)
 
 - **Description:** Build `/admin/audit-log` and authorized governance audit views with filtering and immutable-record display.
-- **Reference:** `/frontend/admin/audit-log-viewer.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/admin/audit-log-viewer.md` (existing)
 
 - **Task Name:** Privacy and Data Request Interface (`T-94`)
 
 - **Description:** Build account privacy controls for profile correction, personal-data access and deletion requests.
-- **Reference:** `/frontend/customer/privacy-controls.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/customer/privacy-controls.md` (existing)
 
 - **Task Name:** System Settings Interface (`T-95`)
 
 - **Description:** Build `/owner/settings` and delegated `/super-admin/settings` with validation and read-only or permitted-action states.
-- **Reference:** `/frontend/platform-owner/system-settings.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/platform-owner/system-settings.md` (existing)
 
 ---
 
@@ -635,34 +635,34 @@ _Complete role dashboards and cross-role frontend integration with responsive an
 - **Task Name:** Seller Dashboard API (`T-96`)
 
 - **Description:** Provide seller shop, products, videos, inventory, orders, chat, appeals and payout status data.
-- **Reference:** `/backend/seller/seller-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/seller/seller-dashboard.md` (existing)
 
 - **Task Name:** Admin Dashboard API (`T-97`)
 
 - **Description:** Provide permission-gated administration data for users, sellers, catalog, orders, appeals and chat alerts.
-- **Reference:** `/backend/admin/admin-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/admin/admin-dashboard.md` (existing)
 
 - **Task Name:** API Documentation (`T-98`)
 
 - **Description:** Publish complete endpoint contracts, validation behavior, authentication requirements and response examples.
-- **Reference:** `/backend/documentation/api-documentation.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/documentation/api-documentation.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Seller Dashboard (`T-99`)
 
 - **Description:** Build `/seller/dashboard` with shop summary, catalog, inventory, fulfillment, chat, appeal and payout information.
-- **Reference:** `/frontend/seller/seller-dashboard.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/seller/seller-dashboard.md` (existing)
 
 - **Task Name:** Customer Profile and Address Interface (`T-100`)
 
 - **Description:** Build `/account/profile` and `/account/addresses` for profile updates and multiple delivery-address management.
-- **Reference:** `/frontend/customer/profile-addresses.md` (proposed)
+- **Reference:** `/Technical_Architecture/frontend/customer/profile-addresses.md` (existing)
 
 - **Task Name:** Responsive and Accessible Layout Completion (`T-101`)
 
 - **Description:** Apply responsive desktop, tablet and mobile layouts, keyboard navigation, visible focus states, form feedback and semantic content across all role pages.
-- **Reference:** `/testing/responsive-accessibility.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/responsive-accessibility.md` (existing)
 
 ---
 
@@ -675,44 +675,44 @@ _Verify all requirements, release the application securely and prepare operation
 - **Task Name:** Automated Backend Testing (`T-102`)
 
 - **Description:** Execute unit and integration tests for authentication, catalog, cart, checkout, stock, payment, delivery, appeals, escrow, RBAC and governance.
-- **Reference:** `/testing/automated-testing.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/automated-testing.md` (existing)
 
 - **Task Name:** Backup and Disaster Recovery (`T-103`)
 
 - **Description:** Implement daily PostgreSQL backups, separate storage, 30-day retention, restore procedures and RPO/RTO verification.
-- **Reference:** `/infrastructure/backup/disaster-recovery.md` (proposed)
+- **Reference:** `/Technical_Architecture/infrastructure/backup/disaster-recovery.md` (existing)
 
 - **Task Name:** Deployment Environments (`T-104`)
 
 - **Description:** Configure isolated development, staging and production environments with controlled migration and deployment procedures.
-- **Reference:** `/infrastructure/deployment/environments.md` (proposed)
+- **Reference:** `/Technical_Architecture/infrastructure/deployment/environments.md` (existing)
 
 - **Task Name:** Performance and Availability Validation (`T-105`)
 
 - **Description:** Verify normal API and page responses remain below three seconds and monitor progress toward the 99.5 percent monthly availability objective.
-- **Reference:** `/testing/performance-availability.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/performance-availability.md` (existing)
 
 ### Frontend Tasks
 
 - **Task Name:** Responsive UI Validation (`T-106`)
 
 - **Description:** Test all public and role-based interfaces across approved desktop, tablet and mobile browsers.
-- **Reference:** `/testing/responsive-ui.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/responsive-ui.md` (existing)
 
 - **Task Name:** Accessibility Validation (`T-107`)
 
 - **Description:** Validate keyboard navigation, form feedback, readable content, semantic structure and interface accessibility.
-- **Reference:** `/testing/accessibility.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/accessibility.md` (existing)
 
 - **Task Name:** User Acceptance Testing (`T-108`)
 
 - **Description:** Validate complete Customer, Seller, Admin, Super Admin and Owner workflows against every approved acceptance criterion.
-- **Reference:** `/testing/user-acceptance.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/user-acceptance.md` (existing)
 
 - **Task Name:** Production Readiness (`T-109`)
 
 - **Description:** Complete final security, Telebirr, legal, backup, monitoring, deployment and operational handover checks.
-- **Reference:** `/testing/production-readiness.md` (proposed)
+- **Reference:** `/Technical_Architecture/testing/production-readiness.md` (existing)
 
 ---
 

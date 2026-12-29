@@ -1,0 +1,39 @@
+{
+  "name": "ethio-culture-market-backend",
+  "version": "1.0.0",
+  "description": "Ethiopian Cultural Marketplace Backend API and Worker",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:api": "node src/server.js",
+    "start:worker": "node src/worker.js",
+    "dev:api": "node --watch src/server.js",
+    "dev:worker": "node --watch src/worker.js",
+    "migrate:up": "node-pg-migrate up",
+    "migrate:down": "node-pg-migrate down",
+    "migrate:create": "node-pg-migrate create",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "private": true,
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "hpp": "^0.2.3",
+    "node-pg-migrate": "^8.0.0",
+    "pg": "^8.14.1",
+    "pg-boss": "^10.1.5"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^3.1.1",
+    "supertest": "^7.1.0",
+    "vitest": "^3.1.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
