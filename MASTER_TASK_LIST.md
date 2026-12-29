@@ -525,7 +525,7 @@ _Separate operational administration from highest-level governance and enforce t
 - **Task Name:** Super Admin Management (`T-78`)
 
 - **Description:** Allow the Owner only to appoint, suspend, restrict, restore or remove Super Admin accounts.
-- **Reference:** `/backend/governance/super-admin-management.md` (proposed)
+- **Reference:** `/Technical_Architecture/backend/governance/super-admin-management.md` (existing)
 
 - **Task Name:** Admin Account Management (`T-79`)
 
