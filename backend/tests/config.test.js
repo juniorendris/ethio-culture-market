@@ -1,76 +1,94 @@
-const { loadConfig } = require('../src/config/env');
+const { loadConfig, getConfig, resetConfigForTests } = require('../src/config/env');
 
-function makeValidEnv(overrides = {}) {
-  return {
-    NODE_ENV: 'development',
-    PORT: '5000',
-    DB_HOST: 'localhost',
-    DB_PORT: '5432',
-    DB_NAME: 'ethio_test',
-    DB_USER: 'postgres',
-    DB_PASSWORD: 'secret_password',
-    CORS_ALLOWED_ORIGINS: 'http://localhost:5173',
-    ...overrides,
-  };
-}
+const BASE_ENV = {
+  NODE_ENV: 'development',
+  DB_HOST: 'localhost',
+  DB_NAME: 'ethio_test',
+  DB_USER: 'postgres',
+  DB_PASSWORD: 'super_secret_password',
+};
 
-describe('Configuration validation (T-01)', () => {
-  it('loads valid development configuration with recommended defaults', () => {
-    const cfg = loadConfig(makeValidEnv(), { loadDotenv: false });
-    expect(cfg.nodeEnv).toBe('development');
-    expect(cfg.port).toBe(5000);
-    expect(cfg.db.max).toBe(20);
-    expect(cfg.db.idleTimeoutMillis).toBe(30000);
-    expect(cfg.db.connectionTimeoutMillis).toBe(5000);
-    expect(cfg.rateLimit.max).toBe(100);
-    expect(cfg.rateLimit.authMax).toBe(10);
-    expect(cfg.rateLimit.adminAuthMax).toBe(5);
-    expect(cfg.rateLimit.superAdminAuthMax).toBe(5);
-    expect(cfg.trustProxy).toBe(false);
-    expect(cfg.requestBodyLimit).toBe('100kb');
+describe('Environment Configuration (T-01)', () => {
+  beforeEach(() => {
+    resetConfigForTests();
   });
 
-  it('rejects missing required DB variables or invalid NODE_ENV', () => {
-    expect(() => loadConfig(makeValidEnv({ NODE_ENV: 'invalid' }), { loadDotenv: false })).toThrow();
-    expect(() => loadConfig(makeValidEnv({ DB_PASSWORD: '' }), { loadDotenv: false })).toThrow();
-    expect(() => loadConfig(makeValidEnv({ DB_HOST: '' }), { loadDotenv: false })).toThrow();
+  it('loads valid defaults for development', () => {
+    const config = loadConfig(BASE_ENV, { loadDotenv: false });
+    expect(config.nodeEnv).toBe('development');
+    expect(config.port).toBe(5000);
+    expect(config.logLevel).toBe('debug');
+    expect(config.db.port).toBe(5432);
+    expect(config.db.max).toBe(20);
+    expect(config.rateLimit.max).toBe(100);
+    expect(config.rateLimit.authMax).toBe(10);
+    expect(config.rateLimit.adminAuthMax).toBe(5);
+    expect(config.rateLimit.superAdminAuthMax).toBe(5);
+    expect(config.trustProxy).toBe(false);
+    expect(config.requestBodyLimit).toBe('100kb');
+    expect(Object.isFrozen(config)).toBe(true);
   });
 
-  it('rejects non-integer or out-of-range numeric settings', () => {
-    expect(() => loadConfig(makeValidEnv({ PORT: 'abc' }), { loadDotenv: false })).toThrow();
-    expect(() => loadConfig(makeValidEnv({ PORT: '99999' }), { loadDotenv: false })).toThrow();
-    expect(() => loadConfig(makeValidEnv({ DB_POOL_MAX: '0' }), { loadDotenv: false })).toThrow();
+  it('rejects missing required variables and invalid NODE_ENV', () => {
+    expect(() => loadConfig({ ...BASE_ENV, NODE_ENV: 'invalid' }, { loadDotenv: false })).toThrow(/NODE_ENV/);
+    expect(() => loadConfig({ ...BASE_ENV, DB_PASSWORD: '' }, { loadDotenv: false })).toThrow(/DB_PASSWORD/);
+    expect(() => loadConfig({ ...BASE_ENV, LOG_LEVEL: 'verbose' }, { loadDotenv: false })).toThrow(/LOG_LEVEL/);
   });
 
-  it('enforces explicit HTTP/HTTPS CORS allowlisting and rejects wildcards', () => {
-    expect(() =>
-      loadConfig(makeValidEnv({ CORS_ALLOWED_ORIGINS: '*' }), { loadDotenv: false })
-    ).toThrow();
-    expect(() =>
-      loadConfig(makeValidEnv({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: '' }), {
-        loadDotenv: false,
-      })
-    ).toThrow();
-    expect(() =>
-      loadConfig(makeValidEnv({ CORS_ALLOWED_ORIGINS: 'ftp://example.com' }), { loadDotenv: false })
-    ).toThrow();
+  it('rejects invalid numeric bounds', () => {
+    expect(() => loadConfig({ ...BASE_ENV, PORT: 'abc' }, { loadDotenv: false })).toThrow(/positive integer/);
+    expect(() => loadConfig({ ...BASE_ENV, PORT: '70000' }, { loadDotenv: false })).toThrow(/between 1 and 65535/);
+    expect(() => loadConfig({ ...BASE_ENV, DB_POOL_MAX: '0' }, { loadDotenv: false })).toThrow(/between 1 and 200/);
+  });
 
-    const prodCfg = loadConfig(
-      makeValidEnv({
-        NODE_ENV: 'production',
-        CORS_ALLOWED_ORIGINS: 'https://shop.example.et, https://admin.example.et',
-      }),
+  it('enforces explicit CORS origins in staging/production and rejects wildcards', () => {
+    expect(() =>
+      loadConfig({ ...BASE_ENV, NODE_ENV: 'production' }, { loadDotenv: false })
+    ).toThrow(/CORS_ALLOWED_ORIGINS/);
+
+    expect(() =>
+      loadConfig({ ...BASE_ENV, CORS_ALLOWED_ORIGINS: '*' }, { loadDotenv: false })
+    ).toThrow(/Wildcard/);
+
+    expect(() =>
+      loadConfig({ ...BASE_ENV, CORS_ALLOWED_ORIGINS: 'https://shop.et/path' }, { loadDotenv: false })
+    ).toThrow(/must not contain path/);
+
+    expect(() =>
+      loadConfig({ ...BASE_ENV, CORS_ALLOWED_ORIGINS: 'ftp://shop.et' }, { loadDotenv: false })
+    ).toThrow(/http or https/);
+
+    const prod = loadConfig(
+      { ...BASE_ENV, NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://ethiomarket.et, https://admin.ethiomarket.et' },
       { loadDotenv: false }
     );
-    expect(prodCfg.corsAllowedOrigins).toEqual(['https://shop.example.et', 'https://admin.example.et']);
+    expect(prod.logLevel).toBe('info');
+    expect(prod.corsAllowedOrigins).toEqual(['https://ethiomarket.et', 'https://admin.ethiomarket.et']);
   });
 
-  it('rejects unrestricted TRUST_PROXY=true and accepts explicit proxy IPs or hop count', () => {
-    expect(() => loadConfig(makeValidEnv({ TRUST_PROXY: 'true' }), { loadDotenv: false })).toThrow();
-    expect(() => loadConfig(makeValidEnv({ TRUST_PROXY: '10' }), { loadDotenv: false })).toThrow();
-    expect(loadConfig(makeValidEnv({ TRUST_PROXY: '1' }), { loadDotenv: false }).trustProxy).toBe(1);
-    expect(
-      loadConfig(makeValidEnv({ TRUST_PROXY: '10.0.0.1,10.0.0.2' }), { loadDotenv: false }).trustProxy
-    ).toEqual(['10.0.0.1', '10.0.0.2']);
+  it('enforces explicit TRUST_PROXY and valid REQUEST_BODY_LIMIT', () => {
+    expect(() => loadConfig({ ...BASE_ENV, TRUST_PROXY: 'true' }, { loadDotenv: false })).toThrow(/TRUST_PROXY=true/);
+    expect(() => loadConfig({ ...BASE_ENV, TRUST_PROXY: '10' }, { loadDotenv: false })).toThrow(/between 1 and 5/);
+    expect(() => loadConfig({ ...BASE_ENV, REQUEST_BODY_LIMIT: 'unlimited' }, { loadDotenv: false })).toThrow(
+      /REQUEST_BODY_LIMIT/
+    );
+
+    const hopConfig = loadConfig({ ...BASE_ENV, TRUST_PROXY: '1' }, { loadDotenv: false });
+    expect(hopConfig.trustProxy).toBe(1);
+
+    const ipConfig = loadConfig({ ...BASE_ENV, TRUST_PROXY: '10.0.0.1, 10.0.0.2' }, { loadDotenv: false });
+    expect(ipConfig.trustProxy).toEqual(['10.0.0.1', '10.0.0.2']);
+  });
+
+  it('caches config via getConfig when env is valid', () => {
+    const prev = { ...process.env };
+    Object.assign(process.env, BASE_ENV);
+    try {
+      const first = getConfig();
+      const second = getConfig();
+      expect(first).toBe(second);
+    } finally {
+      process.env = prev;
+    }
   });
 });

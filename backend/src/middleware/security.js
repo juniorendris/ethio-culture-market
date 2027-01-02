@@ -4,7 +4,7 @@ const hpp = require('hpp');
 const rateLimit = require('express-rate-limit');
 const { AppError } = require('./errorHandler');
 
-function createCorsMiddleware(allowedOrigins, nodeEnv) {
+function createCorsMiddleware(allowedOrigins) {
   return cors({
     origin(origin, callback) {
       // Allow non-browser / same-origin requests with no Origin header
@@ -84,7 +84,7 @@ function createHttpsRedirectMiddleware(nodeEnv) {
 function createSecurityMiddleware(config) {
   return {
     helmetMiddleware: helmet(),
-    corsMiddleware: createCorsMiddleware(config.corsAllowedOrigins, config.nodeEnv),
+    corsMiddleware: createCorsMiddleware(config.corsAllowedOrigins),
     hppMiddleware: hpp(),
     httpsMiddleware: createHttpsRedirectMiddleware(config.nodeEnv),
     generalLimiter: createGeneralRateLimiter(config.rateLimit),

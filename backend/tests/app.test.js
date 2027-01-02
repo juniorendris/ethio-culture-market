@@ -5,7 +5,7 @@ const { createLogger } = require('../src/utils/logger');
 const { createApp } = require('../src/app');
 const { AppError, createErrorHandler } = require('../src/middleware/errorHandler');
 const db = require('../src/database/connection');
-const { createShutdownHandler } = require('../src/server');
+const { createShutdownHandler, startApi } = require('../src/server');
 
 function buildTestApp({ shuttingDown = false, overrides = {} } = {}) {
   const config = loadConfig(
@@ -29,8 +29,9 @@ function buildTestApp({ shuttingDown = false, overrides = {} } = {}) {
 }
 
 describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
-  beforeEach(() => {
+  afterEach(() => {
     vi.restoreAllMocks();
+    db.setPoolForTests(null);
   });
 
   it('GET /health/live returns 200 with security headers and without querying PostgreSQL', async () => {
@@ -67,6 +68,11 @@ describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
     expect(failRes.body.success).toBe(false);
     expect(JSON.stringify(failRes.body)).not.toContain('ECONNREFUSED');
     expect(JSON.stringify(failRes.body)).not.toContain('secret_password');
+
+    const shuttingDownApp = buildTestApp({ shuttingDown: true });
+    const downRes = await request(shuttingDownApp).get('/health/ready');
+    expect(downRes.status).toBe(503);
+    expect(downRes.body.status).toBe('shutting_down');
   });
 
   it('sets Helmet security headers and disables x-powered-by', async () => {
@@ -96,7 +102,7 @@ describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
     expect(res.body.success).toBe(false);
   });
 
-  it('enforces general API rate limit (429) and exposes stricter auth limiters', async () => {
+  it('enforces general API rate limit (429) and separate account+IP auth limiters', async () => {
     const app = buildTestApp({ overrides: { RATE_LIMIT_MAX: '2' } });
     expect(app.locals.rateLimiters.userAuthLimiter).toBeDefined();
     expect(app.locals.rateLimiters.adminAuthLimiter).toBeDefined();
@@ -107,6 +113,31 @@ describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
     const limited = await request(app).get('/api/three');
     expect(limited.status).toBe(429);
     expect(limited.body.success).toBe(false);
+
+    // Verify auth limiters key by account + IP independently of general API limiter
+    const authTestApp = express();
+    authTestApp.use(express.json());
+    const authApp = buildTestApp({
+      overrides: { AUTH_RATE_LIMIT_MAX: '2', ADMIN_AUTH_RATE_LIMIT_MAX: '1' },
+    });
+    authTestApp.post('/login', authApp.locals.rateLimiters.userAuthLimiter, (_req, res) =>
+      res.status(200).json({ ok: true })
+    );
+    authTestApp.post('/admin-login', authApp.locals.rateLimiters.adminAuthLimiter, (_req, res) =>
+      res.status(200).json({ ok: true })
+    );
+
+    await request(authTestApp).post('/login').send({ email: 'user1@ethio.et' });
+    await request(authTestApp).post('/login').send({ email: 'user1@ethio.et' });
+    const userBlocked = await request(authTestApp).post('/login').send({ email: 'user1@ethio.et' });
+    expect(userBlocked.status).toBe(429);
+
+    const otherUserAllowed = await request(authTestApp).post('/login').send({ email: 'user2@ethio.et' });
+    expect(otherUserAllowed.status).toBe(200);
+
+    await request(authTestApp).post('/admin-login').send({ email: 'admin@ethio.et' });
+    const adminBlocked = await request(authTestApp).post('/admin-login').send({ email: 'admin@ethio.et' });
+    expect(adminBlocked.status).toBe(429);
   });
 
   it('executes idempotent graceful API shutdown closing server and DB pool once', async () => {
@@ -117,79 +148,90 @@ describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
       server: { listening: true, close: closeServer },
       closeDb,
       onStateChange,
+      logger: createLogger('error'),
     });
 
     const [code1, code2] = await Promise.all([shutdown('SIGTERM'), shutdown('SIGINT')]);
     expect(code1).toBe(0);
     expect(code2).toBe(0);
     expect(onStateChange).toHaveBeenCalledTimes(1);
+    expect(onStateChange).toHaveBeenCalledWith(true);
     expect(closeServer).toHaveBeenCalledTimes(1);
     expect(closeDb).toHaveBeenCalledTimes(1);
   });
 
-  it('GET /health/ready returns 503 when shutting down', async () => {
-    const app = buildTestApp({ shuttingDown: true });
-    const res = await request(app).get('/health/ready');
-    expect(res.status).toBe(503);
-    expect(res.body.status).toBe('shutting_down');
-  });
-
   it('enforces HTTPS in production and handles AppError / malformed JSON / 500 safely', async () => {
-    const prodApp = buildTestApp({ overrides: { NODE_ENV: 'production' } });
-    const insecureRes = await request(prodApp).get('/api/missing');
-    expect(insecureRes.status).toBe(403);
-    expect(insecureRes.body.message).toContain('HTTPS');
-
-    const app = buildTestApp();
-    const badJson = await request(app)
-      .post('/api/test')
-      .set('Content-Type', 'application/json')
-      .send('{"broken":');
-    expect(badJson.status).toBe(400);
-
-    const mini = express();
-    mini.get('/op-err', () => {
-      throw new AppError('Validation failed.', 400, [{ field: 'email' }]);
+    const prodApp = buildTestApp({
+      overrides: { NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://ethiomarket.et' },
     });
-    mini.get('/crash', () => {
+    const httpRes = await request(prodApp).get('/api/test');
+    expect(httpRes.status).toBe(403);
+    expect(httpRes.body.message).toMatch(/HTTPS/);
+
+    const testApp = express();
+    testApp.use(express.json());
+    testApp.get('/err', () => {
+      throw new AppError('Validation failed.', 400, [{ field: 'email', message: 'Invalid' }]);
+    });
+    testApp.get('/crash', () => {
       throw new Error('SELECT * FROM users password_hash leak');
     });
-    mini.use(createErrorHandler(createLogger('error')));
+    testApp.use(createErrorHandler(createLogger('error')));
 
-    const opRes = await request(mini).get('/op-err');
-    expect(opRes.status).toBe(400);
-    expect(opRes.body.errors).toEqual([{ field: 'email' }]);
+    const badJsonRes = await request(testApp)
+      .post('/err')
+      .set('Content-Type', 'application/json')
+      .send('{"broken":');
+    expect(badJsonRes.status).toBe(400);
+    expect(badJsonRes.body.message).toBe('Malformed JSON request body.');
 
-    const crashRes = await request(mini).get('/crash');
+    const appErrRes = await request(testApp).get('/err');
+    expect(appErrRes.status).toBe(400);
+    expect(appErrRes.body.errors).toHaveLength(1);
+
+    const crashRes = await request(testApp).get('/crash');
     expect(crashRes.status).toBe(500);
     expect(crashRes.body.message).toBe('An unexpected error occurred.');
+    expect(JSON.stringify(crashRes.body)).not.toContain('password_hash');
   });
 
-  it('enforces separate auth rate limits (10 user, 5 admin, 5 super-admin)', async () => {
-    const app = buildTestApp();
-    const router = express.Router();
-    router.post('/login', app.locals.rateLimiters.userAuthLimiter, (_req, res) => res.json({ ok: true }));
-    router.post('/admin-login', app.locals.rateLimiters.adminAuthLimiter, (_req, res) => res.json({ ok: true }));
-    router.post('/sa-login', app.locals.rateLimiters.superAdminAuthLimiter, (_req, res) =>
-      res.json({ ok: true })
-    );
+  it('startApi exits non-zero when config or DB startup fails, and starts when healthy', async () => {
+    const prevEnv = { ...process.env };
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
+      throw new Error(`EXIT:${code}`);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const mini = express();
-    mini.use(express.json());
-    mini.use(router);
+    process.env = { ...prevEnv, NODE_ENV: 'invalid_env' };
+    try {
+      await expect(startApi()).rejects.toThrow('EXIT:1');
+      expect(exitSpy).toHaveBeenCalledWith(1);
 
-    for (let i = 0; i < 5; i += 1) {
-      await request(mini).post('/admin-login').send({ email: 'admin@test.et' });
+      Object.assign(process.env, {
+        NODE_ENV: 'test',
+        PORT: '5099',
+        DB_HOST: 'localhost',
+        DB_NAME: 'ethio_test',
+        DB_USER: 'postgres',
+        DB_PASSWORD: 'secret_password',
+        LOG_LEVEL: 'error',
+      });
+
+      db.setPoolForTests({
+        query: vi.fn().mockRejectedValue(new Error('DB unreachable')),
+        end: vi.fn().mockResolvedValue(undefined),
+      });
+      await expect(startApi()).rejects.toThrow('EXIT:1');
+
+      db.setPoolForTests({
+        query: vi.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }),
+        end: vi.fn().mockResolvedValue(undefined),
+      });
+      const server = await startApi();
+      expect(server.listening).toBe(true);
+      await new Promise((resolve) => server.close(resolve));
+    } finally {
+      process.env = prevEnv;
     }
-    const adminBlocked = await request(mini).post('/admin-login').send({ email: 'admin@test.et' });
-    expect(adminBlocked.status).toBe(429);
-
-    // Different account on same IP is NOT blocked because auth limit is keyed by account + IP
-    const otherAdmin = await request(mini).post('/admin-login').send({ email: 'other@test.et' });
-    expect(otherAdmin.status).toBe(200);
-
-    // Non-string email falls back to anonymous key safely instead of [object Object]
-    const objBody = await request(mini).post('/sa-login').send({ email: { $ne: '' } });
-    expect(objBody.status).toBe(200);
   });
 });

@@ -1,35 +1,70 @@
-const { redactSensitive, createLogger } = require('../src/utils/logger');
+const { createLogger } = require('../src/utils/logger');
 
-describe('Logger & redaction (T-01)', () => {
-  it('redacts sensitive keys recursively without mutating safe fields', () => {
-    const input = {
-      userId: 12,
-      password: 'MySecretPassword',
-      nested: {
-        otp: '123456',
-        resetToken: 'tok_abc',
-        safe: 'ok',
+describe('Logger & Secret Redaction (T-01)', () => {
+  it('redacts sensitive fields via pino without mutating original objects', () => {
+    const lines = [];
+    const destination = {
+      write(chunk) {
+        lines.push(chunk);
       },
     };
-    const out = redactSensitive(input);
-    expect(out.userId).toBe(12);
-    expect(out.password).toBe('[REDACTED]');
-    expect(out.nested.otp).toBe('[REDACTED]');
-    expect(out.nested.resetToken).toBe('[REDACTED]');
-    expect(out.nested.safe).toBe('ok');
+
+    const input = {
+      user: 'abebe',
+      password: 'my-secret-password',
+      nested: {
+        token: 'jwt-token-value',
+        db_password: 'db-secret',
+        safe: 123,
+      },
+    };
+
+    const logger = createLogger('info', destination, { pretty: false });
+    logger.info('login attempt', input);
+
+    expect(lines).toHaveLength(1);
+    const entry = JSON.parse(lines[0]);
+    expect(entry.msg).toBe('login attempt');
+    expect(entry.meta.user).toBe('abebe');
+    expect(entry.meta.password).toBe('[REDACTED]');
+    expect(entry.meta.nested.token).toBe('[REDACTED]');
+    expect(entry.meta.nested.db_password).toBe('[REDACTED]');
+    expect(entry.meta.nested.safe).toBe(123);
+    expect(lines[0]).not.toContain('my-secret-password');
+    expect(lines[0]).not.toContain('jwt-token-value');
+    expect(lines[0]).not.toContain('db-secret');
+    expect(input.password).toBe('my-secret-password');
   });
 
-  it('respects log level thresholds', () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const logger = createLogger('info');
-    logger.debug('hidden');
-    logger.info('visible');
-    logger.error('failure', { password: 'secret' });
-    expect(logSpy).toHaveBeenCalledTimes(1);
-    expect(errSpy).toHaveBeenCalledTimes(1);
-    expect(errSpy.mock.calls[0][0]).not.toContain('secret');
-    logSpy.mockRestore();
-    errSpy.mockRestore();
+  it('respects pino log level thresholds and supports pino-pretty in development', () => {
+    const lines = [];
+    const destination = {
+      write(chunk) {
+        lines.push(chunk);
+      },
+    };
+
+    const logger = createLogger('warn', destination, { pretty: false });
+    logger.debug('ignored debug');
+    logger.info('ignored info');
+    logger.warn('warning event', { otp: '123456' });
+    logger.error('error event', { secret: 'top-secret' });
+
+    expect(lines).toHaveLength(2);
+    const warnEntry = JSON.parse(lines[0]);
+    const errorEntry = JSON.parse(lines[1]);
+
+    expect(warnEntry.level).toBe(40);
+    expect(warnEntry.msg).toBe('warning event');
+    expect(warnEntry.meta.otp).toBe('[REDACTED]');
+    expect(lines[0]).not.toContain('123456');
+
+    expect(errorEntry.level).toBe(50);
+    expect(errorEntry.msg).toBe('error event');
+    expect(errorEntry.meta.secret).toBe('[REDACTED]');
+    expect(lines[1]).not.toContain('top-secret');
+
+    const prettyLogger = createLogger('debug', undefined, { pretty: true });
+    expect(prettyLogger.pino).toBeDefined();
   });
 });

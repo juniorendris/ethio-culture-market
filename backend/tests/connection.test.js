@@ -1,12 +1,16 @@
 const db = require('../src/database/connection');
 
-describe('Shared Database Pool (T-01)', () => {
-  it('throws when getPool is called before initPool', async () => {
-    await db.closePool();
-    expect(() => db.getPool()).toThrow('Database pool has not been initialized');
+describe('Database Connection Pool (T-01)', () => {
+  afterEach(async () => {
+    db.setPoolForTests(null);
   });
 
-  it('initializes one shared pool and delegates query, getClient, checkConnection, closePool', async () => {
+  it('throws when getPool is called before initialization', () => {
+    db.setPoolForTests(null);
+    expect(() => db.getPool()).toThrow(/not been initialized/);
+  });
+
+  it('creates one shared pool per process and delegates query/getClient/checkConnection', async () => {
     const mockClient = { release: vi.fn() };
     const mockPool = {
       query: vi.fn().mockResolvedValue({ rows: [{ ok: 1 }] }),
@@ -16,26 +20,37 @@ describe('Shared Database Pool (T-01)', () => {
 
     db.setPoolForTests(mockPool);
     expect(db.getPool()).toBe(mockPool);
-    await expect(db.query('SELECT $1::int', [1])).resolves.toEqual({ rows: [{ ok: 1 }] });
-    await expect(db.getClient()).resolves.toBe(mockClient);
-    await expect(db.checkConnection()).resolves.toBe(true);
+    expect(db.initPool({})).toBe(mockPool);
+
+    await db.query('SELECT $1::int', [1]);
+    expect(mockPool.query).toHaveBeenCalledWith('SELECT $1::int', [1]);
+
+    const client = await db.getClient();
+    expect(client).toBe(mockClient);
+
+    const healthy = await db.checkConnection();
+    expect(healthy).toBe(true);
+    expect(mockPool.query).toHaveBeenCalledWith('SELECT 1');
 
     await db.closePool();
     expect(mockPool.end).toHaveBeenCalledTimes(1);
+    expect(() => db.getPool()).toThrow(/not been initialized/);
   });
 
-  it('creates a pg.Pool via initPool and reuses the singleton', async () => {
+  it('initPool creates a pg Pool when none is set and closePool is safe when empty', async () => {
+    await db.closePool();
     const pool = db.initPool({
       host: 'localhost',
       port: 5432,
-      database: 'test_db',
+      database: 'ethio_test',
       user: 'postgres',
-      password: 'pw',
-      max: 10,
+      password: 'secret',
+      max: 5,
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 2000,
     });
-    expect(db.initPool({})).toBe(pool);
+    expect(pool).toBeDefined();
+    expect(db.getPool()).toBe(pool);
     await db.closePool();
   });
 });

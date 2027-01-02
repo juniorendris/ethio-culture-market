@@ -1,74 +1,59 @@
-const SENSITIVE_KEYS = new Set([
+const pino = require('pino');
+
+const REDACT_FIELDS = [
   'password',
-  'newpassword',
-  'confirmpassword',
-  'temporarypassword',
+  'newPassword',
+  'confirmPassword',
+  'temporaryPassword',
   'password_hash',
-  'passwordhash',
+  'passwordHash',
   'secret',
   'token',
-  'accesstoken',
-  'refreshtoken',
-  'resettoken',
+  'accessToken',
+  'refreshToken',
+  'resetToken',
   'otp',
   'code',
   'authorization',
   'cookie',
   'db_password',
   'jwt_secret',
-]);
+];
 
-const LEVEL_PRIORITY = { error: 0, warn: 1, info: 2, debug: 3 };
+const REDACT_PATHS = REDACT_FIELDS.flatMap((field) => [field, `*.${field}`, `*.*.${field}`]);
 
-function redactSensitive(value, depth = 0) {
-  if (value === null || value === undefined || depth > 5) return value;
-  if (Array.isArray(value)) {
-    return value.map((item) => redactSensitive(item, depth + 1));
-  }
-  if (typeof value === 'object') {
-    const out = {};
-    for (const [k, v] of Object.entries(value)) {
-      if (SENSITIVE_KEYS.has(k.toLowerCase())) {
-        out[k] = '[REDACTED]';
-      } else {
-        out[k] = redactSensitive(v, depth + 1);
-      }
-    }
-    return out;
-  }
-  return value;
-}
+function createLogger(level = 'info', destination, { pretty = process.env.NODE_ENV === 'development' } = {}) {
+  const options = {
+    level,
+    timestamp: pino.stdTimeFunctions.isoTime,
+    redact: {
+      paths: REDACT_PATHS,
+      censor: '[REDACTED]',
+    },
+  };
 
-function createLogger(level = 'info') {
-  const threshold = LEVEL_PRIORITY[level] ?? LEVEL_PRIORITY.info;
-
-  function write(msgLevel, message, meta) {
-    if ((LEVEL_PRIORITY[msgLevel] ?? 2) > threshold) return;
-    const entry = {
-      timestamp: new Date().toISOString(),
-      level: msgLevel,
-      message,
-      ...(meta ? { meta: redactSensitive(meta) } : {}),
+  if (pretty && !destination) {
+    options.transport = {
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        translateTime: 'SYS:standard',
+        ignore: 'pid,hostname',
+      },
     };
-    const line = JSON.stringify(entry);
-    if (msgLevel === 'error') {
-      console.error(line);
-    } else if (msgLevel === 'warn') {
-      console.warn(line);
-    } else {
-      console.log(line);
-    }
   }
+
+  const pinoLogger = destination ? pino(options, destination) : pino(options);
 
   return {
-    error: (message, meta) => write('error', message, meta),
-    warn: (message, meta) => write('warn', message, meta),
-    info: (message, meta) => write('info', message, meta),
-    debug: (message, meta) => write('debug', message, meta),
+    error: (message, meta) => (meta ? pinoLogger.error({ meta }, message) : pinoLogger.error(message)),
+    warn: (message, meta) => (meta ? pinoLogger.warn({ meta }, message) : pinoLogger.warn(message)),
+    info: (message, meta) => (meta ? pinoLogger.info({ meta }, message) : pinoLogger.info(message)),
+    debug: (message, meta) => (meta ? pinoLogger.debug({ meta }, message) : pinoLogger.debug(message)),
+    pino: pinoLogger,
   };
 }
 
 module.exports = {
   createLogger,
-  redactSensitive,
 };

@@ -32,8 +32,7 @@ function createErrorHandler(logger) {
     }
 
     const statusCode = err && err.isOperational && err.statusCode ? err.statusCode : 500;
-    const message =
-      statusCode >= 500 ? 'An unexpected error occurred.' : err.message || 'Request failed.';
+    const message = statusCode >= 500 ? 'An unexpected error occurred.' : err.message || 'Request failed.';
 
     if (statusCode >= 500 && logger) {
       logger.error('Unhandled request error', {
