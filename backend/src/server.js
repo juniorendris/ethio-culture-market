@@ -4,27 +4,59 @@ const { createLogger } = require('./utils/logger');
 const db = require('./database/connection');
 const { createApp } = require('./app');
 
-function createShutdownHandler({ server, closeDb = db.closePool, logger, onStateChange }) {
-  let shuttingDown = false;
+const DEFAULT_SHUTDOWN_TIMEOUT_MS = 8000;
+
+function createShutdownHandler({
+  server,
+  closeDb = db.closePool,
+  timeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
+  logger,
+  onStateChange,
+}) {
   let shutdownPromise = null;
 
   return function shutdown(signal) {
     if (shutdownPromise) {
       return shutdownPromise;
     }
-    shuttingDown = true;
     if (onStateChange) onStateChange(true);
-    if (logger) logger.info('Graceful API shutdown initiated', { signal });
+    if (logger) logger.info('Graceful API shutdown initiated', { signal, timeoutMs });
 
     shutdownPromise = new Promise((resolve) => {
+      let settled = false;
+      let finishing = false;
+
+      const done = (code) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(code);
+      };
+
+      // Force-exit before Docker/orchestrator SIGKILL (typically 10s) if connections or DB pool hang.
+      const timer = setTimeout(() => {
+        if (logger) {
+          logger.error('API graceful shutdown timed out; forcing exit', { signal, timeoutMs });
+        }
+        if (server && typeof server.closeAllConnections === 'function') {
+          server.closeAllConnections();
+        }
+        done(1);
+      }, timeoutMs);
+      if (typeof timer.unref === 'function') {
+        timer.unref();
+      }
+
       const finish = async () => {
+        if (finishing) return;
+        finishing = true;
         try {
           await closeDb();
           if (logger) logger.info('API database pool closed');
-          resolve(0);
+          done(0);
         } catch (err) {
           if (logger) logger.error('Error closing API database pool', { errorMessage: err.message });
-          resolve(1);
+          done(1);
         }
       };
 
@@ -39,6 +71,10 @@ function createShutdownHandler({ server, closeDb = db.closePool, logger, onState
         }
         finish();
       });
+
+      if (typeof server.closeIdleConnections === 'function') {
+        server.closeIdleConnections();
+      }
     });
 
     return shutdownPromise;
@@ -75,6 +111,7 @@ async function startApi() {
   const server = http.createServer(app);
   const shutdown = createShutdownHandler({
     server,
+    timeoutMs: config.apiShutdownTimeoutMs,
     logger,
     onStateChange: (state) => {
       shuttingDown = state;

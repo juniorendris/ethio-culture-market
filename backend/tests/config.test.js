@@ -26,6 +26,7 @@ describe('Environment Configuration (T-01)', () => {
     expect(config.rateLimit.superAdminAuthMax).toBe(5);
     expect(config.trustProxy).toBe(false);
     expect(config.requestBodyLimit).toBe('100kb');
+    expect(config.apiShutdownTimeoutMs).toBe(8000);
     expect(Object.isFrozen(config)).toBe(true);
   });
 
@@ -39,6 +40,9 @@ describe('Environment Configuration (T-01)', () => {
     expect(() => loadConfig({ ...BASE_ENV, PORT: 'abc' }, { loadDotenv: false })).toThrow(/positive integer/);
     expect(() => loadConfig({ ...BASE_ENV, PORT: '70000' }, { loadDotenv: false })).toThrow(/between 1 and 65535/);
     expect(() => loadConfig({ ...BASE_ENV, DB_POOL_MAX: '0' }, { loadDotenv: false })).toThrow(/between 1 and 200/);
+    expect(() => loadConfig({ ...BASE_ENV, API_SHUTDOWN_TIMEOUT_MS: '500' }, { loadDotenv: false })).toThrow(
+      /between 1000 and 120000/
+    );
   });
 
   it('enforces explicit CORS origins in staging/production and rejects wildcards', () => {
