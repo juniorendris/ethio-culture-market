@@ -142,11 +142,10 @@ describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
 
   it('executes idempotent graceful API shutdown closing server and DB pool once', async () => {
     const closeServer = vi.fn((cb) => cb());
-    const closeIdleConnections = vi.fn();
     const closeDb = vi.fn().mockResolvedValue(undefined);
     const onStateChange = vi.fn();
     const shutdown = createShutdownHandler({
-      server: { listening: true, close: closeServer, closeIdleConnections },
+      server: { listening: true, close: closeServer },
       closeDb,
       onStateChange,
       logger: createLogger('error'),
@@ -158,63 +157,7 @@ describe('API Foundation, Health, Security & Shutdown (T-01)', () => {
     expect(onStateChange).toHaveBeenCalledTimes(1);
     expect(onStateChange).toHaveBeenCalledWith(true);
     expect(closeServer).toHaveBeenCalledTimes(1);
-    expect(closeIdleConnections).toHaveBeenCalledTimes(1);
     expect(closeDb).toHaveBeenCalledTimes(1);
-  });
-
-  it('forces API shutdown with exit code 1 when HTTP server hangs past timeout', async () => {
-    vi.useFakeTimers();
-    try {
-      const closeServer = vi.fn(); // never invokes callback
-      const closeIdleConnections = vi.fn();
-      const closeAllConnections = vi.fn();
-      const closeDb = vi.fn().mockResolvedValue(undefined);
-      const logger = { info: vi.fn(), error: vi.fn() };
-      const shutdown = createShutdownHandler({
-        server: { listening: true, close: closeServer, closeIdleConnections, closeAllConnections },
-        closeDb,
-        logger,
-      });
-
-      const promise = shutdown('SIGTERM');
-      expect(closeIdleConnections).toHaveBeenCalledTimes(1);
-      expect(closeAllConnections).not.toHaveBeenCalled();
-
-      await vi.advanceTimersByTimeAsync(7999);
-      expect(closeAllConnections).not.toHaveBeenCalled();
-
-      await vi.advanceTimersByTimeAsync(1);
-      const exitCode = await promise;
-      expect(exitCode).toBe(1);
-      expect(closeAllConnections).toHaveBeenCalledTimes(1);
-      expect(closeDb).not.toHaveBeenCalled();
-      expect(logger.error).toHaveBeenCalledWith(
-        'API graceful shutdown timed out; forcing exit',
-        expect.objectContaining({ signal: 'SIGTERM', timeoutMs: 8000 })
-      );
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('forces API shutdown with exit code 1 when DB pool close hangs past timeout', async () => {
-    vi.useFakeTimers();
-    try {
-      const closeServer = vi.fn((cb) => cb());
-      const closeDb = vi.fn(() => new Promise(() => {})); // never resolves
-      const shutdown = createShutdownHandler({
-        server: { listening: true, close: closeServer },
-        closeDb,
-        timeoutMs: 8000,
-        logger: { info: vi.fn(), error: vi.fn() },
-      });
-
-      const promise = shutdown('SIGTERM');
-      await vi.advanceTimersByTimeAsync(8000);
-      expect(await promise).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('enforces HTTPS in production and handles AppError / malformed JSON / 500 safely', async () => {

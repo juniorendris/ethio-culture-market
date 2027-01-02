@@ -43,7 +43,6 @@ Copy `.env.example` to `.env` for local development (or `.env.test.example` to `
 | `SUPER_ADMIN_AUTH_RATE_LIMIT_MAX` | No | `5` (super-admin login limit, keyed by `account + IP`) |
 | `TRUST_PROXY` | No | `false` (explicit proxy IPs/subnets or hop count `1`–`5`; `true` is prohibited) |
 | `REQUEST_BODY_LIMIT` | No | `100kb` (recommended default for JSON/URL-encoded API bodies; oversized returns `413`) |
-| `API_SHUTDOWN_TIMEOUT_MS` | No | `8000` (graceful HTTP drain timeout on `SIGTERM`/`SIGINT` before forcing close/exit) |
 | `WORKER_SHUTDOWN_TIMEOUT_MS` | No | `10000` (graceful `pg-boss` drain timeout on `SIGTERM`/`SIGINT`) |
 
 ### Recommended Defaults & Reasoning
@@ -60,7 +59,7 @@ Copy `.env.example` to `.env` for local development (or `.env.test.example` to `
 
 - `GET /health/live`: Returns `200` when the API process is running (no DB query), or `503` during shutdown.
 - `GET /health/ready`: Queries PostgreSQL (`SELECT 1`) via the shared pool; returns `200` when healthy or `503` when unavailable.
-- Both `server.js` and `worker.js` handle `SIGTERM` and `SIGINT` idempotently: stopping new work, allowing in-flight requests/jobs to finish (`API_SHUTDOWN_TIMEOUT_MS`, default `8000` ms, force-closing connections and exiting with code `1` on timeout; `WORKER_SHUTDOWN_TIMEOUT_MS`, default `10000` ms), stopping `pg-boss`, and closing the shared PostgreSQL pool.
+- Both `server.js` and `worker.js` handle `SIGTERM` and `SIGINT` idempotently: stopping new work, allowing in-flight requests/jobs to finish (`WORKER_SHUTDOWN_TIMEOUT_MS`), stopping `pg-boss`, and closing the shared PostgreSQL pool.
 
 ## Ethiopian Location Seed Source Policy
 

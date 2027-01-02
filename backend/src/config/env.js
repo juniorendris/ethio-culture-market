@@ -166,11 +166,6 @@ function loadConfig(envSource = process.env, { loadDotenv = true } = {}) {
     }),
     trustProxy: parseTrustProxy(envSource.TRUST_PROXY),
     requestBodyLimit: parseBodyLimit(envSource.REQUEST_BODY_LIMIT),
-    apiShutdownTimeoutMs: parsePositiveInt(
-      envSource.API_SHUTDOWN_TIMEOUT_MS,
-      'API_SHUTDOWN_TIMEOUT_MS',
-      { min: 1000, max: 120000, defaultValue: 8000 }
-    ),
     workerShutdownTimeoutMs: parsePositiveInt(
       envSource.WORKER_SHUTDOWN_TIMEOUT_MS,
       'WORKER_SHUTDOWN_TIMEOUT_MS',
